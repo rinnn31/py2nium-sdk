@@ -5,6 +5,7 @@ from py2nium.command import routes
 from py2nium.command.handler import CommandHandler
 from py2nium.command.http_handler import HttpHandler
 from py2nium.common.errors import ProtocolError
+from py2nium.driver.clipboard import ClipboardManager
 from py2nium.driver.executor import CommandExecutor
 from py2nium.driver.search import SearchContext
 from py2nium.common.android import DeviceInfo
@@ -23,6 +24,8 @@ class Py2niumDriver(SearchContext):
         if handler is None:
             handler = HttpHandler(base_url or DEFAULT_BASE_URL)
         self._executor = CommandExecutor(handler)
+
+        self.clipboard = ClipboardManager(self._executor)
 
         try:
             self.get_device_info()  # fail early: connection and API version
