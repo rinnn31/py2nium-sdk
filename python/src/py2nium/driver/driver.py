@@ -8,6 +8,7 @@ from py2nium.common.errors import ProtocolError
 from py2nium.driver.clipboard import ClipboardManager
 from py2nium.driver.executor import CommandExecutor
 from py2nium.driver.network import NetworkManager
+from py2nium.driver.screen import ScreenVision
 from py2nium.driver.search import SearchContext
 from py2nium.common.android import DeviceInfo
 
@@ -28,6 +29,7 @@ class Py2niumDriver(SearchContext):
 
         self.clipboard = ClipboardManager(self._executor)
         self.network = NetworkManager(self._executor)
+        self.screen = ScreenVision(self._executor)
         
         try:
             self.get_device_info()  # fail early: connection and API version
