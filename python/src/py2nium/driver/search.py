@@ -1,0 +1,43 @@
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from typing import TYPE_CHECKING
+
+from py2nium.command import routes
+from py2nium.command.types import require
+from py2nium.common.errors import ProtocolError
+from py2nium.driver.executor import CommandExecutor
+from py2nium.driver.by import By
+
+if TYPE_CHECKING:
+    from py2nium.driver.element import AndroidElement
+
+
+class SearchContext(ABC):
+    """Element lookup shared by the driver and elements."""
+
+    _executor: CommandExecutor
+
+    @abstractmethod
+    def _search_target(self, first: bool) -> tuple[routes.Route, tuple[str, ...]]: ...
+
+    def find_element(self, by: By) -> AndroidElement:
+        found = self._search(by, first=True)
+        if not found:
+            return None
+        return found[0]
+
+    def find_elements(self, by: By) -> list[AndroidElement]:
+        return self._search(by, first=False)
+
+    def _search(self, by: By, *, first: bool) -> list[AndroidElement]:
+        route, params = self._search_target(first)
+        data = self._executor.execute_command(route.get_path(*params), route.method, by.to_json())
+        return self._to_elements(data)
+
+    def _to_elements(self, data: object) -> list[AndroidElement]:
+        from py2nium.driver.element import AndroidElement
+
+        if not isinstance(data, list) or not all(isinstance(item, dict) for item in data):
+            raise ProtocolError("expected a list of elements")
+        return [AndroidElement(require(item, "elementId", str), self._executor) for item in data]

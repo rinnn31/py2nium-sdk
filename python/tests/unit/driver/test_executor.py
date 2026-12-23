@@ -13,10 +13,10 @@ from py2nium.common.errors import (
     Py2niumError,
     ServerError,
 )
-
+from py2nium.common.version import SDK_API_VERSION
 
 class FakeHandler(CommandHandler):
-    def __init__(self, body: object, status: int = 200, version: str | None = "1.0") -> None:
+    def __init__(self, body: object, status: int = 200, version: str | None = f"{SDK_API_VERSION[0]}.{SDK_API_VERSION[1]}") -> None:
         headers = {} if version is None else {"x-api-version": version}
         raw = body if isinstance(body, bytes) else json.dumps(body).encode()
         self.response = Response(status, headers, raw)
