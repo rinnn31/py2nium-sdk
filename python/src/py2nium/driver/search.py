@@ -21,7 +21,7 @@ class SearchContext(ABC):
     @abstractmethod
     def _search_target(self, first: bool) -> tuple[routes.Route, tuple[str, ...]]: ...
 
-    def find_element(self, by: By) -> AndroidElement:
+    def find_element(self, by: By) -> AndroidElement | None:
         found = self._search(by, first=True)
         if not found:
             return None

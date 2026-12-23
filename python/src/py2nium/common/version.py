@@ -1,6 +1,6 @@
 SDK_API_VERSION = (1,0)
 
-def is_support(server_version: str) -> bool:
+def is_support(server_version: str | None) -> bool:
     try:
         major, minor = (int(part) for part in server_version.split(".")[:2])
     except:

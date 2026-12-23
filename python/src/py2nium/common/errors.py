@@ -29,7 +29,7 @@ class PathNotFoundError(Py2niumError):
     pass
 
 class ServerError(Py2niumError):
-    def __init__(self, error_name: str, error_message: str, metadata: dict):
+    def __init__(self, error_name: str, error_message: str, metadata: dict | None = None):
         super().__init__(error_message)
         self.error_name = error_name
         self.metadata = metadata
