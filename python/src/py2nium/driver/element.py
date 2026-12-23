@@ -1,3 +1,4 @@
+from enum import StrEnum
 import re
 from collections.abc import Mapping
 
@@ -9,6 +10,26 @@ from py2nium.common.android import Direction, NodeAction, Rect
 
 _BOUNDS = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
 
+class ElementAttribute(StrEnum):
+    INDEX = "index"
+    CLASS_NAME = "class"
+    PACKAGE = "package"
+    RESOURCE_ID = "resource-id"
+    TEXT = "text"
+    HINT = "hint"
+    CONTENT_DESC = "content-desc"
+    BOUNDS = "bounds"
+    CHECKABLE = "checkable"
+    CHECKED = "checked"
+    CLICKABLE = "clickable"
+    ENABLED = "enabled"
+    FOCUSABLE = "focusable"
+    FOCUSED = "focused"
+    LONG_CLICKABLE = "long-clickable"
+    PASSWORD = "password"
+    SCROLLABLE = "scrollable"
+    SELECTED = "selected"
+    DISPLAYED = "displayed"
 
 class AndroidElement(SearchContext):
     """An element in the server's element cache, addressed by its id."""
