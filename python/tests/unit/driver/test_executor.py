@@ -1,0 +1,115 @@
+import json
+
+import pytest
+
+from py2nium.driver.executor import CommandExecutor
+from py2nium.command.handler import CommandHandler
+from py2nium.command.types import CommandInfo, Response
+from py2nium.common.errors import (
+    InvalidInputError,
+    MismatchApiVersionError,
+    PathNotFoundError,
+    ProtocolError,
+    Py2niumError,
+    ServerError,
+)
+
+
+class FakeHandler(CommandHandler):
+    def __init__(self, body: object, status: int = 200, version: str | None = "1.0") -> None:
+        headers = {} if version is None else {"x-api-version": version}
+        raw = body if isinstance(body, bytes) else json.dumps(body).encode()
+        self.response = Response(status, headers, raw)
+        self.commands: list[CommandInfo] = []
+        self.closed = False
+
+    def handle(self, command: CommandInfo) -> Response:
+        self.commands.append(command)
+        return self.response
+
+    def close(self) -> None:
+        self.closed = True
+
+
+def run(handler: FakeHandler) -> object:
+    return CommandExecutor(handler).execute_command("/x", "GET")
+
+
+def test_sends_command() -> None:
+    handler = FakeHandler({"success": True})
+
+    CommandExecutor(handler).execute_command("/device/key", "POST", {"keyCode": 4})
+
+    assert handler.commands == [CommandInfo("POST", "/device/key", {"keyCode": 4})]
+
+
+@pytest.mark.parametrize("data", ["text", 3, False, [], {"sdk": 34}])
+def test_returns_data(data: object) -> None:
+    assert run(FakeHandler({"success": True, "data": data})) == data
+
+
+def test_missing_data_is_none() -> None:
+    assert run(FakeHandler({"success": True})) is None
+
+
+@pytest.mark.parametrize(
+    ("status", "error_class"),
+    [
+        (400, InvalidInputError),
+        (404, PathNotFoundError),
+    ],
+)
+def test_maps_client_request_errors(status: int, error_class: type[Py2niumError]) -> None:
+    error = {"errorType": "AnyException", "errorMessage": "boom"}
+
+    with pytest.raises(error_class, match="boom"):
+        run(FakeHandler({"success": False, "error": error}, status))
+
+
+def test_maps_server_error_with_details() -> None:
+    error = {"errorType": "SomeServerException", "errorMessage": "boom", "metadata": {"a": 1}}
+
+    with pytest.raises(ServerError, match="boom") as caught:
+        run(FakeHandler({"success": False, "error": error}, 500))
+
+    assert caught.value.error_name == "SomeServerException"
+    assert caught.value.metadata == {"a": 1}
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        b"<html>",
+        b"",
+        [],
+        {},
+        {"success": "true"},
+        {"success": False},
+        {"success": False, "error": {}},
+    ],
+)
+def test_rejects_malformed_response(body: object) -> None:
+    with pytest.raises(ProtocolError):
+        run(FakeHandler(body))
+
+
+def test_rejects_unsupported_version() -> None:
+    with pytest.raises(MismatchApiVersionError) as caught:
+        run(FakeHandler({"success": True}, version="2.0"))
+
+    assert caught.value.server_api_version == "2.0"
+
+
+def test_allows_missing_version_header() -> None:
+    with pytest.raises(MismatchApiVersionError) as caught:
+        run(FakeHandler({"success": True}, version=None))
+
+    assert caught.value.server_api_version == None
+
+
+def test_close_closes_handler() -> None:
+    handler = FakeHandler({"success": True})
+
+    CommandExecutor(handler).close()
+
+    assert handler.closed
