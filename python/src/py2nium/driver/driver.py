@@ -7,6 +7,7 @@ from py2nium.command.http_handler import HttpHandler
 from py2nium.common.errors import ProtocolError
 from py2nium.driver.clipboard import ClipboardManager
 from py2nium.driver.executor import CommandExecutor
+from py2nium.driver.network import NetworkManager
 from py2nium.driver.search import SearchContext
 from py2nium.common.android import DeviceInfo
 
@@ -26,7 +27,8 @@ class Py2niumDriver(SearchContext):
         self._executor = CommandExecutor(handler)
 
         self.clipboard = ClipboardManager(self._executor)
-
+        self.network = NetworkManager(self._executor)
+        
         try:
             self.get_device_info()  # fail early: connection and API version
         except Exception:
