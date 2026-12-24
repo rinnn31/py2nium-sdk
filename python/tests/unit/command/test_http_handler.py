@@ -9,6 +9,7 @@ from py2nium.common.errors import TransportError
 
 BASE_URL = "http://127.0.0.1:8080/py2nium"
 
+
 @pytest.fixture
 def session(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     fake = MagicMock(spec=requests.Session)
@@ -39,11 +40,11 @@ def test_post_sends_data_as_json(session: MagicMock) -> None:
     HttpHandler(BASE_URL).handle(command, timeout=60)
 
     session.request.assert_called_once_with(
-        method="POST", 
-        url=BASE_URL + "/device/key", 
-        params=None, 
-        json={"keyCode": 4}, 
-        timeout=60
+        method="POST",
+        url=BASE_URL + "/device/key",
+        params=None,
+        json={"keyCode": 4},
+        timeout=60,
     )
 
 
@@ -55,6 +56,16 @@ def test_returns_raw_response_even_on_error_status(session: MagicMock) -> None:
     assert response.status == 500
     assert response.headers == {"x-api-version": "1.0.0"}
     assert response.body == b"{}"
+
+
+def test_uses_command_timeout(session: MagicMock) -> None:
+    command = CommandInfo(
+        "POST", "/device/event/wait", {"eventId": 32, "timeout": 5000}, 10.0
+    )
+
+    HttpHandler(BASE_URL).handle(command)
+
+    assert session.request.call_args.kwargs["timeout"] == 10.0
 
 
 @pytest.mark.parametrize("error", [requests.Timeout, requests.ConnectionError])

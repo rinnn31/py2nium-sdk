@@ -1,19 +1,18 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Literal, TypeVar
+from typing import Literal
 
 from py2nium.common.errors import ProtocolError
 
-T = TypeVar("T")
 
-def require(data: Mapping[str, object], key: str, kind: type[T]) -> T:
+def require[T](data: Mapping[str, object], key: str, kind: type[T]) -> T:
     value = data.get(key)
     if not isinstance(value, kind) or (kind is int and isinstance(value, bool)):
         raise ProtocolError(f"field {key!r}: expected {kind.__name__}")
     return value
 
 
-def optional(data: Mapping[str, object], key: str, kind: type[T]) -> T | None:
+def optional[T](data: Mapping[str, object], key: str, kind: type[T]) -> T | None:
     if data.get(key) is None:
         return None
 
@@ -32,3 +31,4 @@ class CommandInfo:
     method: Literal["POST", "GET"]
     path: str
     data: object = None
+    timeout_s: float | None = None

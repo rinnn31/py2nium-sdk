@@ -11,11 +11,20 @@ class Route:
     def get_path(self, *params: str) -> str:
         expected = sum(p.startswith(":") for p in self.template.split("/"))
         if len(params) != expected:
-            raise ValueError(f"{self.template} needs {expected} parameters, got {len(params)}")
+            raise ValueError(
+                f"{self.template} needs {expected} parameters, got {len(params)}"
+            )
         values = iter(params)
         parts = self.template.split("/")
-        return "/".join(quote(next(values), safe="") if p.startswith(":") else p for p in parts)
+        return "/".join(
+            quote(next(values), safe="") if p.startswith(":") else p for p in parts
+        )
 
+
+PING = Route("GET", "/ping")
+APP_INFO = Route("POST", "/app/info")
+APP_PACKAGES = Route("GET", "/app/packages")
+APP_INSTALL = Route("POST", "/app/install")
 
 DEVICE_INFO = Route("GET", "/device/info")
 DUMP_VIEW_HIERARCHY = Route("GET", "/device/source")
@@ -24,6 +33,9 @@ SEND_KEY = Route("POST", "/device/key")
 SEND_KEYS = Route("POST", "/device/keys")
 ROTATION = Route("POST", "/device/rotation")
 SHOW_TOAST = Route("POST", "/device/toast")
+GLOBAL_ACTION = Route("GET", "/device/global_action")
+EVENT_QUERY = Route("POST", "/device/event/query")
+EVENT_WAIT = Route("POST", "/device/event/wait")
 
 CLIPBOARD_GET = Route("GET", "/device/clipboard/get")
 CLIPBOARD_SET = Route("POST", "/device/clipboard/set")

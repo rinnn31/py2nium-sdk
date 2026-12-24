@@ -1,14 +1,15 @@
-from enum import StrEnum
 import re
 from collections.abc import Mapping
+from enum import StrEnum
 
 from py2nium.command import routes
+from py2nium.common.android import Direction, NodeAction, Rect
 from py2nium.common.errors import ProtocolError
 from py2nium.driver.executor import CommandExecutor
 from py2nium.driver.search import SearchContext
-from py2nium.common.android import Direction, NodeAction, Rect
 
 _BOUNDS = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
+
 
 class ElementAttribute(StrEnum):
     INDEX = "index"
@@ -31,6 +32,7 @@ class ElementAttribute(StrEnum):
     SELECTED = "selected"
     DISPLAYED = "displayed"
 
+
 class AndroidElement(SearchContext):
     """An element in the server's element cache, addressed by its id."""
 
@@ -49,10 +51,11 @@ class AndroidElement(SearchContext):
         route = routes.FIND_CHILD_ELEMENT if first else routes.FIND_CHILD_ELEMENTS
         return route, (self._element_id,)
 
-    def _execute(self, route: routes.Route, *params: str, data: object = None) -> object:
+    def _execute(
+        self, route: routes.Route, *params: str, data: object = None
+    ) -> object:
         path = route.get_path(self._element_id, *params)
         return self._executor.execute_command(path, route.method, data)
-
 
     def get_attribute(self, name: str) -> str | int | bool | None:
         value = self._execute(routes.ELEMENT_ATTRIBUTE, name)
@@ -73,14 +76,18 @@ class AndroidElement(SearchContext):
 
     def get_child(self, index: int = 0) -> "AndroidElement":
         """Raise InvalidInputError if the index is out of range."""
-        data = self._execute(routes.ELEMENT_CHILDREN, data={"query": "get", "index": index})
+        data = self._execute(
+            routes.ELEMENT_CHILDREN, data={"query": "get", "index": index}
+        )
         children = self._to_elements(data)
         if not children:
             raise ProtocolError("expected one child element")
         return children[0]
 
     def get_children(self) -> list["AndroidElement"]:
-        return self._to_elements(self._execute(routes.ELEMENT_CHILDREN, data={"query": "get_all"}))
+        return self._to_elements(
+            self._execute(routes.ELEMENT_CHILDREN, data={"query": "get_all"})
+        )
 
     def get_child_count(self) -> int:
         count = self._execute(routes.ELEMENT_CHILDREN, data={"query": "count"})
@@ -103,7 +110,6 @@ class AndroidElement(SearchContext):
         """Remove the element from the server cache; this id stops working."""
         self._execute(routes.ELEMENT_DELETE)
 
-
     def click(
         self, *, x_offset: int = 0, y_offset: int = 0, duration_ms: int | None = None
     ) -> None:
@@ -117,7 +123,9 @@ class AndroidElement(SearchContext):
         self._execute(routes.ELEMENT_DOUBLE_CLICK, data=data)
 
     def set_text(self, text: str, *, append: bool = False) -> None:
-        self._execute(routes.ELEMENT_SET_TEXT, data={"text": text, "isAppendMode": append})
+        self._execute(
+            routes.ELEMENT_SET_TEXT, data={"text": text, "isAppendMode": append}
+        )
 
     def drag_to(
         self, target: "AndroidElement | tuple[int, int]", *, speed: int | None = None
@@ -129,7 +137,9 @@ class AndroidElement(SearchContext):
             data = {"destX": target[0], "destY": target[1]}
         self._execute(routes.ELEMENT_DRAG, data=_with_speed(data, speed))
 
-    def swipe(self, direction: Direction, percent: float, *, speed: int | None = None) -> None:
+    def swipe(
+        self, direction: Direction, percent: float, *, speed: int | None = None
+    ) -> None:
         data = {"direction": direction, "percent": percent}
         self._execute(routes.ELEMENT_SWIPE, data=_with_speed(data, speed))
 
@@ -147,7 +157,9 @@ class AndroidElement(SearchContext):
         self._execute(routes.ELEMENT_PINCH_CLOSE, data=data)
 
     def perform_action(
-        self, action: NodeAction | int, args: Mapping[str, str | int | bool] | None = None
+        self,
+        action: NodeAction | int,
+        args: Mapping[str, str | int | bool] | None = None,
     ) -> bool:
         data = {"action": action, "args": dict(args or {})}
         return self._execute(routes.ELEMENT_ACTION, data=data) is True
