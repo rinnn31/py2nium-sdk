@@ -172,3 +172,22 @@ Rules:
 - **Keep graph updated:** After modifying code in an SDK, run `graphify update .` **inside that `<sdk-dir>`** (AST-only, no API cost).
 - **Large diffs are expected:** A committed `graphify-out/graph.json` is rewritten whole on every build. Do not flag large PR diffs to it as churn or suggest skipping rebuilds/hooks.
 
+## Commits
+
+Use [Conventional Commits](https://www.conventionalcommits.org/):
+
+```text
+<type>(<scope>): <description>
+
+[optional body]
+
+[optional footer(s)]
+```
+
+* **Type:**`feat`, `fix`, `refactor`, `test`, `docs`, `perf`, `build`, `ci`, `chore`.
+* **Scope:** top-level SDK folder (`python`, `rust`, `dotnet`, ...), `protocol` for `PROTOCOL.md`, or omit for repo-wide changes.
+* **Description:** imperative mood, lowercase, no trailing period, <= 72 characters (e.g., `feat(rust): add command executor and error mapping`).
+* **Body:** leave a blank line after the description. Omit for trivial changes; **include a concise body** whenever the description alone cannot cover the scope, key details, or rationale (e.g., multi-file changes, non-obvious tradeoffs, or pending SDKs after a protocol update). Prefer short bullet points wrapped at \~72 characters.
+* **Breaking changes:** append `!` after type/scope (e.g., `feat(python)!: ...`) and explain the migration in a `BREAKING CHANGE:` footer.
+* **Atomicity:** keep one logical change per commit; do not mix unrelated SDKs or refactors unless syncing a protocol change.
+
