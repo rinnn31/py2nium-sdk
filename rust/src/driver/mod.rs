@@ -2,6 +2,18 @@ use std::time::Duration;
 
 use crate::{CommandHandler, Error, HttpHandler, command::Executor};
 
+mod app;
+mod clipboard;
+mod device;
+mod events;
+mod network;
+
+pub use app::{App, AppInfo, InstallOptions};
+pub use clipboard::{Clipboard, ClipboardData, ClipboardDataType};
+pub use device::{Device, DeviceInfo, Rotation, ToastDuration};
+pub use events::Event;
+pub use network::{NetworkType, WifiOptions};
+
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Synchronous Py2nium client using HTTP or a caller-supplied transport.
@@ -51,6 +63,21 @@ impl<'a> Driver<'a> {
     /// Returns `None` until a version has been seen.
     pub fn api_version(&self) -> Option<String> {
         self.executor.api_version()
+    }
+
+    /// Returns the application operations group.
+    pub fn app(&self) -> App<'_, 'a> {
+        App(&self.executor)
+    }
+
+    /// Returns the device operations group, including accessibility events.
+    pub fn device(&self) -> Device<'_, 'a> {
+        Device(&self.executor)
+    }
+
+    /// Returns the clipboard operations group.
+    pub fn clipboard(&self) -> Clipboard<'_, 'a> {
+        Clipboard(&self.executor)
     }
 
     /// Checks server health. Returns `true` only for a successful HTTP response

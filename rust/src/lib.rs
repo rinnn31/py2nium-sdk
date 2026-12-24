@@ -8,6 +8,9 @@ mod driver;
 mod error;
 mod transport;
 
-pub use driver::Driver;
+pub use driver::{
+    App, AppInfo, Clipboard, ClipboardData, ClipboardDataType, Device, DeviceInfo, Driver, Event,
+    InstallOptions, NetworkType, Rotation, ToastDuration, WifiOptions,
+};
 pub use error::{Error, ServerError, TransportError};
 pub use transport::{Command, CommandHandler, HttpHandler, Method, RawResponse};

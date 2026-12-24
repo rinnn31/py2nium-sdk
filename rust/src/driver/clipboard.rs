@@ -1,0 +1,47 @@
+use serde::{Deserialize, Serialize};
+
+use crate::{
+    Error,
+    command::{Executor, routes},
+};
+
+/// Android clipboard operations, obtained from [`crate::Driver::clipboard`].
+pub struct Clipboard<'driver, 'handler>(pub(super) &'driver Executor<'handler>);
+
+/// Clipboard item formats supported by the server.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum ClipboardDataType {
+    /// Plain text.
+    PlainText,
+    /// URI string.
+    Uri,
+}
+
+/// The first supported item in the Android clipboard.
+#[derive(Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClipboardData {
+    /// Item format.
+    pub data_type: ClipboardDataType,
+    /// Item content.
+    pub data: String,
+}
+
+impl Clipboard<'_, '_> {
+    /// Returns the first clipboard item (text preferred over URI), or `None`
+    /// if the clipboard has no supported item.
+    pub fn get(&self) -> Result<Option<ClipboardData>, Error> {
+        self.0.execute(routes::clipboard_get())
+    }
+
+    /// Writes text or a URI and returns the server's success flag.
+    pub fn set(&self, data_type: ClipboardDataType, data: &str) -> Result<bool, Error> {
+        self.0.execute(routes::clipboard_set(data_type, data))
+    }
+
+    /// Clears the clipboard. Requires Android 9 (API 28) or later.
+    pub fn clear(&self) -> Result<(), Error> {
+        self.0.execute(routes::clipboard_clear())
+    }
+}

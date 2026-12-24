@@ -5,11 +5,11 @@ use serde_json::{Map, Value};
 
 use crate::{Command, CommandHandler, Error, RawResponse, ServerError};
 
-mod routes;
+pub(crate) mod routes;
 #[cfg(test)]
 mod tests;
 
-use routes::{PING, Route, encode_query};
+use routes::{PING, Request, Route, Timeout, encode_query};
 
 const MAX_BODY: usize = 16 * 1024 * 1024;
 
@@ -46,14 +46,14 @@ impl<'a> Executor<'a> {
     }
 
     pub(crate) fn ping(&self) -> Result<bool, Error> {
-        let response = self.send(PING, &[], &[], None::<&()>)?;
+        let response = self.send(PING, &[], &[], None::<&()>, self.timeout)?;
         if is_success(response.status) {
             return Ok(response.body == b"pong");
         }
         decode_envelope::<()>(&response).map(|_| false)
     }
 
-    #[allow(dead_code, reason = "typed JSON endpoints begin in M3")]
+    #[cfg(test)]
     fn json<T: DeserializeOwned>(
         &self,
         route: Route,
@@ -61,7 +61,27 @@ impl<'a> Executor<'a> {
         query: &[(&str, &str)],
         body: Option<&impl Serialize>,
     ) -> Result<Option<T>, Error> {
-        decode_envelope(&self.send(route, path, query, body)?)
+        decode_envelope(&self.send(route, path, query, body, self.timeout)?)
+    }
+
+    pub(crate) fn execute<T>(&self, request: Request<T>) -> Result<T, Error> {
+        let timeout = match request.timeout {
+            Timeout::Default => self.timeout,
+            Timeout::AtLeast(duration) => self.timeout.max(duration),
+            Timeout::Override(duration) => duration,
+        };
+        let query = request
+            .query
+            .as_ref()
+            .map(|(key, value)| (*key, value.as_str()));
+        let response = self.send(
+            request.route,
+            &[],
+            query.as_slice(),
+            request.body.as_ref(),
+            timeout,
+        )?;
+        (request.decode)(&response)
     }
 
     fn send(
@@ -70,13 +90,14 @@ impl<'a> Executor<'a> {
         path: &[&str],
         query: &[(&str, &str)],
         body: Option<&impl Serialize>,
+        timeout: Duration,
     ) -> Result<RawResponse, Error> {
         let command = Command {
             method: route.method,
             path: route.path(path)?,
             query: encode_query(query),
             body: body.map(serialize_body).transpose()?,
-            timeout: self.timeout,
+            timeout,
         };
         let handler: &dyn CommandHandler = match &self.handler {
             Handler::Owned(handler) => handler.as_ref(),
@@ -96,8 +117,8 @@ impl<'a> Executor<'a> {
     }
 }
 
-// Request models omit unset fields with serde's skip_serializing_if, rather
-// than dropping nulls globally (which could change arrays or required fields).
+// Request construction omits optional fields explicitly. Dropping nulls here
+// could change arrays or required fields.
 fn serialize_body(body: &impl Serialize) -> Result<Vec<u8>, Error> {
     let bytes = serde_json::to_vec(body)
         .map_err(|_| Error::InvalidRequest("could not serialize JSON body".into()))?;
@@ -147,6 +168,17 @@ fn decode_envelope<T: DeserializeOwned>(response: &RawResponse) -> Result<Option
         .map(serde_json::from_value)
         .transpose()
         .map_err(|_| invalid("unexpected JSON data type"))
+}
+
+fn decode_required<T: DeserializeOwned>(response: &RawResponse) -> Result<T, Error> {
+    decode_envelope(response)?.ok_or(Error::InvalidResponse {
+        status: response.status,
+        reason: "success envelope is missing required data",
+    })
+}
+
+fn decode_void(response: &RawResponse) -> Result<(), Error> {
+    decode_envelope::<Value>(response).map(|_| ())
 }
 
 fn classify_error(status: u16, error: WireError) -> Error {
