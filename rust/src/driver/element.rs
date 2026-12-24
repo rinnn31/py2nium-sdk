@@ -1,8 +1,10 @@
-use std::fmt;
+use std::{collections::BTreeMap, fmt};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::{By, Driver, Error, command::Executor};
+
+use super::gestures::{click_duration, validate_speed};
 
 /// An attribute supported by the element query and selector APIs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,6 +66,34 @@ pub enum AttributeValue {
     /// A string, including text and the formatted bounds.
     String(String),
     /// A boolean flag, such as whether the node is enabled.
+    Boolean(bool),
+}
+
+/// Direction of an element swipe or fling.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "UPPERCASE")]
+pub enum Direction {
+    Left,
+    Right,
+    Up,
+    Down,
+}
+
+/// Destination for dragging an element.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DragDestination<'a> {
+    /// The ID of a destination element on the same server.
+    Element(&'a str),
+    /// An absolute screen point.
+    Coordinates { x: i32, y: i32 },
+}
+
+/// A supported argument value for an Android accessibility node action.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(untagged)]
+pub enum NodeActionArg {
+    String(String),
+    Integer(i64),
     Boolean(bool),
 }
 
@@ -158,6 +188,111 @@ impl<'driver, 'handler> Element<'driver, 'handler> {
         self.executor
             .execute(endpoint::attribute(self.id(), attribute))
     }
+
+    /// Taps the element or holds for the supplied duration in milliseconds.
+    /// Offsets are relative to the center and clamped by the server.
+    pub fn click(
+        &self,
+        x_offset: Option<i32>,
+        y_offset: Option<i32>,
+        duration_ms: Option<i64>,
+    ) -> Result<(), Error> {
+        let duration = click_duration(duration_ms)?;
+        self.executor.execute(endpoint::click(
+            self.id(),
+            x_offset,
+            y_offset,
+            duration_ms,
+            duration,
+        ))
+    }
+
+    /// Taps the element twice, 300 milliseconds apart, with optional center offsets.
+    pub fn double_click(&self, x_offset: Option<i32>, y_offset: Option<i32>) -> Result<(), Error> {
+        self.executor
+            .execute(endpoint::double_click(self.id(), x_offset, y_offset))
+    }
+
+    /// Drags the element to another element or a screen point.
+    /// Speed is optional and is measured in pixels per second.
+    pub fn drag(
+        &self,
+        destination: DragDestination<'_>,
+        speed_px_per_sec: Option<i32>,
+    ) -> Result<(), Error> {
+        validate_speed(speed_px_per_sec)?;
+        self.executor
+            .execute(endpoint::drag(self.id(), destination, speed_px_per_sec))
+    }
+
+    /// Swipes in the given direction with a distance ratio of at least 1.0.
+    /// Speed is optional and is measured in pixels per second.
+    pub fn swipe(
+        &self,
+        direction: Direction,
+        percent: f32,
+        speed_px_per_sec: Option<i32>,
+    ) -> Result<(), Error> {
+        validate_motion(percent, 1.0, speed_px_per_sec)?;
+        self.executor.execute(endpoint::swipe(
+            self.id(),
+            direction,
+            percent,
+            speed_px_per_sec,
+        ))
+    }
+
+    /// Flings in the given direction and returns whether more content remains.
+    /// The server checks the supplied speed (pixels per second) against the device minimum.
+    pub fn fling(
+        &self,
+        direction: Direction,
+        speed_px_per_sec: Option<i32>,
+    ) -> Result<bool, Error> {
+        validate_speed(speed_px_per_sec)?;
+        self.executor
+            .execute(endpoint::fling(self.id(), direction, speed_px_per_sec))
+    }
+
+    /// Pinches outward by a nonnegative distance ratio at an optional speed in pixels per second.
+    pub fn pinch_open(&self, percent: f32, speed_px_per_sec: Option<i32>) -> Result<(), Error> {
+        validate_motion(percent, 0.0, speed_px_per_sec)?;
+        self.executor
+            .execute(endpoint::pinch(self.id(), true, percent, speed_px_per_sec))
+    }
+
+    /// Pinches inward by a nonnegative distance ratio at an optional speed in pixels per second.
+    pub fn pinch_close(&self, percent: f32, speed_px_per_sec: Option<i32>) -> Result<(), Error> {
+        validate_motion(percent, 0.0, speed_px_per_sec)?;
+        self.executor
+            .execute(endpoint::pinch(self.id(), false, percent, speed_px_per_sec))
+    }
+
+    /// Sets the element's text, or appends when append mode is enabled. The default is replace.
+    pub fn text(&self, text: &str, is_append_mode: Option<bool>) -> Result<(), Error> {
+        self.executor
+            .execute(endpoint::text(self.id(), text, is_append_mode))
+    }
+
+    /// Performs an Android accessibility node action using its raw integer constant.
+    /// Pass an empty map for an action without arguments.
+    pub fn action(
+        &self,
+        action: i32,
+        args: &BTreeMap<String, NodeActionArg>,
+    ) -> Result<bool, Error> {
+        self.executor
+            .execute(endpoint::action(self.id(), action, args))
+    }
+}
+
+fn validate_motion(percent: f32, minimum: f32, speed_px_per_sec: Option<i32>) -> Result<(), Error> {
+    if !percent.is_finite() || percent < minimum {
+        return Err(Error::InvalidRequest(format!(
+            "percent must be finite and at least {minimum}"
+        )));
+    }
+    validate_speed(speed_px_per_sec)
 }
 
 fn find_one<'driver, 'handler>(
@@ -186,17 +321,22 @@ fn find_all<'driver, 'handler>(
 }
 
 mod endpoint {
-    use super::{AttributeValue, By, ElementAttribute};
+    use super::{
+        AttributeValue, BTreeMap, By, Direction, DragDestination, ElementAttribute, NodeActionArg,
+    };
     use crate::{
         Error, RawResponse,
         command::{
             decode_envelope, decode_required, decode_void,
             routes::{
-                ATTRIBUTE, CHILDREN, DELETE, FIND_ALL, FIND_ALL_SCOPED, FIND_ONE, FIND_ONE_SCOPED,
-                PARENT, REFRESH, Request, Route, Timeout, with_optional,
+                self, ATTRIBUTE, CHILDREN, DELETE, FIND_ALL, FIND_ALL_SCOPED, FIND_ONE,
+                FIND_ONE_SCOPED, PARENT, REFRESH, Request, Route, Timeout, with_optional,
             },
         },
-        driver::Locator,
+        driver::{
+            Locator,
+            gestures::{DOUBLE_CLICK_TIME, with_margin},
+        },
     };
     use serde::Deserialize;
     use serde_json::{Value, json};
@@ -335,5 +475,140 @@ mod endpoint {
         let mut request = Request::new(route, None, decode);
         request.push_path(id);
         request
+    }
+
+    pub(super) fn click(
+        id: &str,
+        x: Option<i32>,
+        y: Option<i32>,
+        duration_ms: Option<i64>,
+        duration: Duration,
+    ) -> Request<()> {
+        tap(
+            id,
+            x,
+            y,
+            duration_ms,
+            duration,
+            [routes::ELEMENT_CLICK_GET, routes::ELEMENT_CLICK],
+        )
+    }
+
+    pub(super) fn double_click(id: &str, x: Option<i32>, y: Option<i32>) -> Request<()> {
+        tap(
+            id,
+            x,
+            y,
+            None,
+            DOUBLE_CLICK_TIME,
+            [
+                routes::ELEMENT_DOUBLE_CLICK_GET,
+                routes::ELEMENT_DOUBLE_CLICK,
+            ],
+        )
+    }
+
+    fn tap(
+        id: &str,
+        x: Option<i32>,
+        y: Option<i32>,
+        duration_ms: Option<i64>,
+        duration: Duration,
+        [get, post]: [Route; 2],
+    ) -> Request<()> {
+        let mut request = if x.is_none() && y.is_none() && duration_ms.is_none() {
+            Request::new(get, None, decode_void)
+        } else {
+            let body = with_optional(
+                json!({}),
+                [
+                    ("xOffset", x.map(Value::from)),
+                    ("yOffset", y.map(Value::from)),
+                    ("duration", duration_ms.map(Value::from)),
+                ],
+            );
+            Request::new(post, Some(body), decode_void)
+        };
+        request.push_path(id);
+        request.set_timeout(with_margin(duration));
+        request
+    }
+
+    pub(super) fn drag(
+        id: &str,
+        destination: DragDestination<'_>,
+        speed: Option<i32>,
+    ) -> Request<()> {
+        let body = match destination {
+            DragDestination::Element(id) => json!({"targetElement": id}),
+            DragDestination::Coordinates { x, y } => json!({"destX": x, "destY": y}),
+        };
+        void(id, routes::ELEMENT_DRAG, with_speed(body, speed))
+    }
+
+    pub(super) fn swipe(
+        id: &str,
+        direction: Direction,
+        percent: f32,
+        speed: Option<i32>,
+    ) -> Request<()> {
+        void(
+            id,
+            routes::ELEMENT_SWIPE,
+            with_speed(json!({"direction": direction, "percent": percent}), speed),
+        )
+    }
+
+    pub(super) fn fling(id: &str, direction: Direction, speed: Option<i32>) -> Request<bool> {
+        let mut request = routes::required(
+            routes::ELEMENT_FLING,
+            Some(with_speed(json!({"direction": direction}), speed)),
+        );
+        request.push_path(id);
+        request.set_timeout(with_margin(Duration::from_secs(5)));
+        request
+    }
+
+    pub(super) fn pinch(id: &str, open: bool, percent: f32, speed: Option<i32>) -> Request<()> {
+        let route = if open {
+            routes::ELEMENT_PINCH_OPEN
+        } else {
+            routes::ELEMENT_PINCH_CLOSE
+        };
+        void(id, route, with_speed(json!({"percent": percent}), speed))
+    }
+
+    pub(super) fn text(id: &str, text: &str, is_append_mode: Option<bool>) -> Request<()> {
+        void(
+            id,
+            routes::ELEMENT_TEXT,
+            with_optional(
+                json!({"text": text}),
+                [("isAppendMode", is_append_mode.map(Value::from))],
+            ),
+        )
+    }
+
+    pub(super) fn action(
+        id: &str,
+        action: i32,
+        args: &BTreeMap<String, NodeActionArg>,
+    ) -> Request<bool> {
+        let mut request = routes::required(
+            routes::ELEMENT_ACTION,
+            Some(json!({"action": action, "args": args})),
+        );
+        request.push_path(id);
+        request
+    }
+
+    fn void(id: &str, route: Route, body: Value) -> Request<()> {
+        let mut request = Request::new(route, Some(body), decode_void);
+        request.push_path(id);
+        request
+    }
+
+    fn with_speed(body: Value, speed: Option<i32>) -> Value {
+        with_optional(body, [("speed", speed.map(Value::from))])
     }
 }

@@ -10,8 +10,9 @@ mod transport;
 
 pub use driver::{
     App, AppInfo, AttributeValue, By, Clipboard, ClipboardData, ClipboardDataType, Device,
-    DeviceInfo, Driver, Element, ElementAttribute, Event, InstallOptions, NetworkType, Rotation,
-    SelectorMatchType, SelectorRule, SelectorStrategy, ToastDuration, WifiOptions,
+    DeviceInfo, Direction, DragDestination, Driver, Element, ElementAttribute, Event, GestureStep,
+    Gestures, InstallOptions, NetworkType, NodeActionArg, Rotation, SelectorMatchType,
+    SelectorRule, SelectorStrategy, SwipeOptions, ToastDuration, WifiOptions,
 };
 pub use error::{Error, ServerError, TransportError};
 pub use transport::{Command, CommandHandler, HttpHandler, Method, RawResponse};

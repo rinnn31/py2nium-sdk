@@ -37,6 +37,25 @@ pub(crate) const REFRESH: Route = Route::new(Method::Get, "/elements/:element/re
 pub(crate) const DELETE: Route = Route::new(Method::Get, "/elements/:element/delete");
 pub(crate) const ATTRIBUTE: Route =
     Route::new(Method::Get, "/elements/:element/attribute/:attribute");
+pub(crate) const ELEMENT_CLICK_GET: Route = Route::new(Method::Get, "/elements/:element/click");
+pub(crate) const ELEMENT_CLICK: Route = Route::new(Method::Post, "/elements/:element/click");
+pub(crate) const ELEMENT_DOUBLE_CLICK_GET: Route =
+    Route::new(Method::Get, "/elements/:element/double_click");
+pub(crate) const ELEMENT_DOUBLE_CLICK: Route =
+    Route::new(Method::Post, "/elements/:element/double_click");
+pub(crate) const ELEMENT_DRAG: Route = Route::new(Method::Post, "/elements/:element/drag");
+pub(crate) const ELEMENT_SWIPE: Route = Route::new(Method::Post, "/elements/:element/swipe");
+pub(crate) const ELEMENT_FLING: Route = Route::new(Method::Post, "/elements/:element/fling");
+pub(crate) const ELEMENT_PINCH_OPEN: Route =
+    Route::new(Method::Post, "/elements/:element/pinch_open");
+pub(crate) const ELEMENT_PINCH_CLOSE: Route =
+    Route::new(Method::Post, "/elements/:element/pinch_close");
+pub(crate) const ELEMENT_TEXT: Route = Route::new(Method::Post, "/elements/:element/text");
+pub(crate) const ELEMENT_ACTION: Route = Route::new(Method::Post, "/elements/:element/action");
+pub(crate) const GESTURE_CLICK: Route = Route::new(Method::Post, "/gestures/click");
+pub(crate) const GESTURE_DOUBLE_CLICK: Route = Route::new(Method::Post, "/gestures/double_click");
+pub(crate) const GESTURE_SWIPE: Route = Route::new(Method::Post, "/gestures/swipe");
+pub(crate) const GESTURE_PERFORM: Route = Route::new(Method::Post, "/gestures/perform");
 
 pub(crate) enum Timeout {
     Default,

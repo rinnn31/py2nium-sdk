@@ -1,5 +1,8 @@
 //! Contract tests for the typed driver API using a fake command handler.
 
+#[path = "driver_endpoints/interactions.rs"]
+mod interactions;
+
 use std::{cell::RefCell, collections::VecDeque, time::Duration};
 
 use py2nium_sdk::{

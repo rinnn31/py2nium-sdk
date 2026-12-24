@@ -7,14 +7,18 @@ mod clipboard;
 mod device;
 mod element;
 mod events;
+mod gestures;
 mod locator;
 mod network;
 
 pub use app::{App, AppInfo, InstallOptions};
 pub use clipboard::{Clipboard, ClipboardData, ClipboardDataType};
 pub use device::{Device, DeviceInfo, Rotation, ToastDuration};
-pub use element::{AttributeValue, Element, ElementAttribute};
+pub use element::{
+    AttributeValue, Direction, DragDestination, Element, ElementAttribute, NodeActionArg,
+};
 pub use events::Event;
+pub use gestures::{GestureStep, Gestures, SwipeOptions};
 pub(crate) use locator::Locator;
 pub use locator::{By, SelectorMatchType, SelectorRule, SelectorStrategy};
 pub use network::{NetworkType, WifiOptions};
