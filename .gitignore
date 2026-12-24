@@ -3,3 +3,5 @@ graphify-out/
 target/
 
 __pycache__/
+
+Cargo.lock
