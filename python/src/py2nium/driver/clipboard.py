@@ -30,7 +30,9 @@ class ClipboardManager:
             return None
         if not isinstance(data, dict):
             raise ProtocolError("clipboard content must be a JSON object")
-        return ClipboardContent(require(data, "dataType", str), require(data, "data", str))
+        return ClipboardContent(
+            require(data, "dataType", str), require(data, "data", str)
+        )
 
     def set_text(self, text: str) -> bool:
         return self._set(ClipboardDataType.PLAIN_TEXT, text)
@@ -48,4 +50,6 @@ class ClipboardManager:
             raise ValueError("clipboard data cannot be empty")
         route = routes.CLIPBOARD_SET
         data = {"dataType": data_type, "data": value}
-        return self._executor.execute_command(route.get_path(), route.method, data) is True
+        return (
+            self._executor.execute_command(route.get_path(), route.method, data) is True
+        )

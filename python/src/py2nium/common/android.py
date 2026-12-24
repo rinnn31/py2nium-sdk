@@ -5,6 +5,7 @@ from typing import NamedTuple, Self
 from py2nium.command.types import require
 from py2nium.common.errors import ProtocolError
 
+
 @dataclass(frozen=True, slots=True)
 class DeviceInfo:
     sdk: int
@@ -28,6 +29,7 @@ class DeviceInfo:
             product=require(data, "product", str),
             brand=require(data, "brand", str),
         )
+
 
 class Direction(StrEnum):
     LEFT = "LEFT"
@@ -102,10 +104,13 @@ class ActionArgument(StrEnum):
     )
     PROGRESS_VALUE = "android.view.accessibility.action.ARGUMENT_PROGRESS_VALUE"
     ROW_INT = "android.view.accessibility.action.ARGUMENT_ROW_INT"
-    SCROLL_AMOUNT_FLOAT = "android.view.accessibility.action.ARGUMENT_SCROLL_AMOUNT_FLOAT"
+    SCROLL_AMOUNT_FLOAT = (
+        "android.view.accessibility.action.ARGUMENT_SCROLL_AMOUNT_FLOAT"
+    )
     SELECTION_END_INT = "ACTION_ARGUMENT_SELECTION_END_INT"
     SELECTION_START_INT = "ACTION_ARGUMENT_SELECTION_START_INT"
     SET_TEXT_CHARSEQUENCE = "ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE"
+
 
 class KeyCode(IntEnum):
     """android.view.KeyEvent.KEYCODE_* constants."""
@@ -257,7 +262,7 @@ class KeyCode(IntEnum):
     HELP = 259
     HENKAN = 214
     HOME = 3
-    I = 37  # noqa: E741  (Android key name)
+    I = 37
     INFO = 165
     INSERT = 124
     J = 38
@@ -333,7 +338,7 @@ class KeyCode(IntEnum):
     NUMPAD_RIGHT_PAREN = 163
     NUMPAD_SUBTRACT = 156
     NUM_LOCK = 143
-    O = 43  # noqa: E741  (Android key name)
+    O = 43
     P = 44
     PAGE_DOWN = 93
     PAGE_UP = 92

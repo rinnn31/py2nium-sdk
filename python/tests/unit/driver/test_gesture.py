@@ -36,7 +36,10 @@ def sent(actions: list[dict[str, object]]) -> tuple[str, str, object]:
     ],
 )
 def test_single_step(
-    builder: GestureActionBuilder, handler: FakeHandler, step: Step, action: dict[str, object]
+    builder: GestureActionBuilder,
+    handler: FakeHandler,
+    step: Step,
+    action: dict[str, object],
 ) -> None:
     assert step(builder) is builder  # allows chaining
 
@@ -77,7 +80,9 @@ def test_empty_perform_sends_nothing(
     assert handler.commands == []
 
 
-def test_perform_resets_builder(builder: GestureActionBuilder, handler: FakeHandler) -> None:
+def test_perform_resets_builder(
+    builder: GestureActionBuilder, handler: FakeHandler
+) -> None:
     builder.touch_down(1, 2).perform()
     builder.perform()  # nothing left to send
 

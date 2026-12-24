@@ -52,7 +52,12 @@ class NetworkManager:
     def _set(
         self, network: NetworkType, enabled: bool, extra: dict[str, str] | None = None
     ) -> bool:
-        data = {"networkType": network, "action": "set", "enabled": enabled, **(extra or {})}
+        data = {
+            "networkType": network,
+            "action": "set",
+            "enabled": enabled,
+            **(extra or {}),
+        }
         return self._send(data) is True
 
     def _send(self, data: dict[str, object]) -> object:

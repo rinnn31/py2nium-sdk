@@ -18,7 +18,11 @@ class SelectorRule:
     strategy: Strategy = Strategy.EQUALS
 
     def to_json(self) -> dict[str, object]:
-        return {"attribute": self.attribute, "value": self.value, "strategy": self.strategy}
+        return {
+            "attribute": self.attribute,
+            "value": self.value,
+            "strategy": self.strategy,
+        }
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,7 +58,9 @@ class By:
         return cls("selector", rules, match_any, timeout_s, find_invisible)
 
     @classmethod
-    def _attribute(cls, name: str, value: str, timeout_s: int | None, find_invisible: bool) -> "By":
+    def _attribute(
+        cls, name: str, value: str, timeout_s: int | None, find_invisible: bool
+    ) -> "By":
         if not value:
             raise ValueError(f"{name} cannot be empty")
         rule = SelectorRule(name, value)

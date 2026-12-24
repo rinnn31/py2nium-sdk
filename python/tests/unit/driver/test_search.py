@@ -27,7 +27,9 @@ def test_driver_find_elements(driver: Py2niumDriver, handler: FakeHandler) -> No
     assert handler.last[1] == "/elements/find_elements"
 
 
-def test_element_searches_its_descendants(element: AndroidElement, handler: FakeHandler) -> None:
+def test_element_searches_its_descendants(
+    element: AndroidElement, handler: FakeHandler
+) -> None:
     handler.data = [{"elementId": "child"}]
 
     element.find_element(BY)
@@ -37,13 +39,17 @@ def test_element_searches_its_descendants(element: AndroidElement, handler: Fake
     assert handler.last[1] == "/elements/e1/find_elements"
 
 
-def test_find_element_returns_none_when_empty(element: AndroidElement, handler: FakeHandler) -> None:
+def test_find_element_returns_none_when_empty(
+    element: AndroidElement, handler: FakeHandler
+) -> None:
     handler.data = []
 
     assert element.find_element(BY) is None
 
 
-def test_find_elements_returns_empty_list(element: AndroidElement, handler: FakeHandler) -> None:
+def test_find_elements_returns_empty_list(
+    element: AndroidElement, handler: FakeHandler
+) -> None:
     handler.data = []
 
     assert element.find_elements(BY) == []

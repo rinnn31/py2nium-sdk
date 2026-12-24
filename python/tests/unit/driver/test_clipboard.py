@@ -2,7 +2,11 @@ import pytest
 from fakes import FakeHandler
 
 from py2nium.common.errors import ProtocolError
-from py2nium.driver.clipboard import ClipboardContent, ClipboardDataType, ClipboardManager
+from py2nium.driver.clipboard import (
+    ClipboardContent,
+    ClipboardDataType,
+    ClipboardManager,
+)
 from py2nium.driver.executor import CommandExecutor
 
 
@@ -27,7 +31,9 @@ def test_get_returns_content(
     assert handler.last == ("GET", "/device/clipboard/get", None)
 
 
-def test_get_returns_none_when_empty(clipboard: ClipboardManager, handler: FakeHandler) -> None:
+def test_get_returns_none_when_empty(
+    clipboard: ClipboardManager, handler: FakeHandler
+) -> None:
     handler.data = None
 
     assert clipboard.get() is None
@@ -35,7 +41,14 @@ def test_get_returns_none_when_empty(clipboard: ClipboardManager, handler: FakeH
 
 @pytest.mark.parametrize(
     "data",
-    ["hello", [], {}, {"data": "x"}, {"dataType": "URI"}, {"dataType": "URI", "data": 1}],
+    [
+        "hello",
+        [],
+        {},
+        {"data": "x"},
+        {"dataType": "URI"},
+        {"dataType": "URI", "data": 1},
+    ],
 )
 def test_get_rejects_malformed_data(
     clipboard: ClipboardManager, handler: FakeHandler, data: object

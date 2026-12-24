@@ -23,7 +23,9 @@ def test_rejects_url_with_handler(handler: FakeHandler) -> None:
         Py2niumDriver("http://x", handler=handler)
 
 
-def test_keeps_callers_handler_open(driver: Py2niumDriver, handler: FakeHandler) -> None:
+def test_keeps_callers_handler_open(
+    driver: Py2niumDriver, handler: FakeHandler
+) -> None:
     with driver:
         pass
 
@@ -56,8 +58,16 @@ def test_closes_own_handler(monkeypatch: pytest.MonkeyPatch, data: object) -> No
     ("call", "path", "data"),
     [
         (lambda d: d.send_key(4), "/device/key", {"keyCode": 4, "metaState": 0}),
-        (lambda d: d.send_keys((3, 4)), "/device/keys", {"keyCodes": [3, 4], "metaState": 0}),
-        (lambda d: d.set_rotation(90), "/device/rotation", {"rotation": 90, "displayId": 0}),
+        (
+            lambda d: d.send_keys((3, 4)),
+            "/device/keys",
+            {"keyCodes": [3, 4], "metaState": 0},
+        ),
+        (
+            lambda d: d.set_rotation(90),
+            "/device/rotation",
+            {"rotation": 90, "displayId": 0},
+        ),
         (lambda d: d.show_toast("hi"), "/device/toast", {"text": "hi", "duration": 1}),
         (lambda d: d.click(1, 2), "/gestures/click", {"x": 1, "y": 2}),
         (

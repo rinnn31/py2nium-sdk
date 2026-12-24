@@ -29,7 +29,11 @@ Call = Callable[[AndroidElement], object]
         ),
         (lambda e: e.fling(Direction.DOWN), "fling", {"direction": "DOWN"}),
         (lambda e: e.pinch_open(0.5), "pinch_open", {"percent": 0.5}),
-        (lambda e: e.pinch_close(0.5, speed=9), "pinch_close", {"percent": 0.5, "speed": 9}),
+        (
+            lambda e: e.pinch_close(0.5, speed=9),
+            "pinch_close",
+            {"percent": 0.5, "speed": 9},
+        ),
         (lambda e: e.focus(), "action", {"action": NodeAction.FOCUS, "args": {}}),
     ],
 )
@@ -50,7 +54,9 @@ def test_drag_to_element(element: AndroidElement, handler: FakeHandler) -> None:
     assert handler.last[2] == {"targetElement": "e2"}
 
 
-def test_get_attribute_encodes_name(element: AndroidElement, handler: FakeHandler) -> None:
+def test_get_attribute_encodes_name(
+    element: AndroidElement, handler: FakeHandler
+) -> None:
     handler.data = "Login"
 
     assert element.get_attribute("content-desc") == "Login"
@@ -79,7 +85,11 @@ def test_children_queries(element: AndroidElement, handler: FakeHandler) -> None
     handler.data = [{"elementId": "c"}]
 
     assert element.get_child(2).element_id == "c"
-    assert handler.last == ("GET", "/elements/e1/children", {"query": "get", "index": 2})
+    assert handler.last == (
+        "GET",
+        "/elements/e1/children",
+        {"query": "get", "index": 2},
+    )
 
     assert len(element.get_children()) == 1
     assert handler.last[2] == {"query": "get_all"}

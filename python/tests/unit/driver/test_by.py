@@ -44,7 +44,9 @@ def test_attribute_shortcuts(factory: Callable[[str], By], attribute: str) -> No
     assert factory("v").value == (SelectorRule(attribute, "v"),)
 
 
-@pytest.mark.parametrize("build", [lambda: By.xpath(""), lambda: By.text(""), By.selector])
+@pytest.mark.parametrize(
+    "build", [lambda: By.xpath(""), lambda: By.text(""), By.selector]
+)
 def test_rejects_empty_value(build: Callable[[], By]) -> None:
     with pytest.raises(ValueError):
         build()

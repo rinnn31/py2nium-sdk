@@ -24,7 +24,9 @@ class FakeHandler(CommandHandler):
     def handle(self, command: CommandInfo) -> Response:
         self.commands.append(command)
         body = json.dumps({"success": True, "data": self.data}).encode()
-        return Response(200, {"x-api-version": f"{SDK_API_VERSION[0]}.{SDK_API_VERSION[1]}"}, body)
+        return Response(
+            200, {"x-api-version": f"{SDK_API_VERSION[0]}.{SDK_API_VERSION[1]}"}, body
+        )
 
     def close(self) -> None:
         self.closed = True

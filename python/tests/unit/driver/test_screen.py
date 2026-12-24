@@ -19,14 +19,19 @@ MATCH = {"x": 10, "y": 20, "width": 30, "height": 40}
 def vision(handler: FakeHandler) -> ScreenVision:
     return ScreenVision(CommandExecutor(handler))
 
-def test_take_screenshot_decodes_base64(vision: ScreenVision, handler: FakeHandler) -> None:
+
+def test_take_screenshot_decodes_base64(
+    vision: ScreenVision, handler: FakeHandler
+) -> None:
     handler.data = base64.b64encode(b"png-bytes").decode()
 
     assert vision.take_screenshot() == b"png-bytes"
     assert handler.last == ("POST", "/capture/take", {})
 
 
-def test_take_screenshot_sends_options(vision: ScreenVision, handler: FakeHandler) -> None:
+def test_take_screenshot_sends_options(
+    vision: ScreenVision, handler: FakeHandler
+) -> None:
     handler.data = ""
 
     vision.take_screenshot(
@@ -59,7 +64,11 @@ def test_take_screenshot_rejects_bad_data(
 def test_save_screenshot(vision: ScreenVision, handler: FakeHandler) -> None:
     vision.save_screenshot("/sdcard/a.png", quality=90)
 
-    assert handler.last == ("POST", "/capture/take", {"quality": 90, "savePath": "/sdcard/a.png"})
+    assert handler.last == (
+        "POST",
+        "/capture/take",
+        {"quality": 90, "savePath": "/sdcard/a.png"},
+    )
 
 
 def test_find_image_by_device_path(vision: ScreenVision, handler: FakeHandler) -> None:
@@ -80,7 +89,9 @@ def test_find_image_by_device_path(vision: ScreenVision, handler: FakeHandler) -
     )
 
 
-def test_find_image_by_bytes_with_processing(vision: ScreenVision, handler: FakeHandler) -> None:
+def test_find_image_by_bytes_with_processing(
+    vision: ScreenVision, handler: FakeHandler
+) -> None:
     handler.data = []
     steps = ImagePreprocessing().gray()
 
@@ -113,11 +124,16 @@ def test_find_image_rejects_bad_data(
     with pytest.raises(ProtocolError):
         vision.find_image("/sdcard/btn.png")
 
+
 @pytest.mark.parametrize(
     ("templates", "key", "value"),
     [
         ("/sdcard/templates", "imageFolder", "/sdcard/templates"),
-        (("/sdcard/a.png", "/sdcard/b.png"), "imagePaths", ["/sdcard/a.png", "/sdcard/b.png"]),
+        (
+            ("/sdcard/a.png", "/sdcard/b.png"),
+            "imagePaths",
+            ["/sdcard/a.png", "/sdcard/b.png"],
+        ),
     ],
 )
 def test_find_first_image(

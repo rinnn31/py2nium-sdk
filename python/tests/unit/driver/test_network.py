@@ -25,7 +25,11 @@ def network(handler: FakeHandler) -> NetworkManager:
 )
 @pytest.mark.parametrize("state", [True, False])
 def test_query(
-    network: NetworkManager, handler: FakeHandler, call: Call, network_type: str, state: bool
+    network: NetworkManager,
+    handler: FakeHandler,
+    call: Call,
+    network_type: str,
+    state: bool,
 ) -> None:
     handler.data = state
 
@@ -56,7 +60,11 @@ def test_query_rejects_non_boolean(
     ],
 )
 def test_set(
-    network: NetworkManager, handler: FakeHandler, call: Call, network_type: str, enabled: bool
+    network: NetworkManager,
+    handler: FakeHandler,
+    call: Call,
+    network_type: str,
+    enabled: bool,
 ) -> None:
     handler.data = True
 
@@ -83,7 +91,10 @@ def test_set_reports_failure(network: NetworkManager, handler: FakeHandler) -> N
     ],
 )
 def test_connect_wifi(
-    network: NetworkManager, handler: FakeHandler, password: str | None, extra: dict[str, str]
+    network: NetworkManager,
+    handler: FakeHandler,
+    password: str | None,
+    extra: dict[str, str],
 ) -> None:
     handler.data = True
 
@@ -97,7 +108,9 @@ def test_connect_wifi(
     }
 
 
-def test_connect_wifi_rejects_empty_ssid(network: NetworkManager, handler: FakeHandler) -> None:
+def test_connect_wifi_rejects_empty_ssid(
+    network: NetworkManager, handler: FakeHandler
+) -> None:
     with pytest.raises(ValueError):
         network.connect_wifi("")
 

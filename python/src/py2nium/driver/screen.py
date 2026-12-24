@@ -61,7 +61,9 @@ class ScreenVision:
         """template is a path on the device (str) or image bytes from this machine."""
         if not template:
             raise ValueError("template cannot be empty")
-        data = _match_options(threshold, screen_processing, template_processing, display_id)
+        data = _match_options(
+            threshold, screen_processing, template_processing, display_id
+        )
         data["findFirstMatchOnly"] = first_only
         if isinstance(template, bytes):
             data["encodedImage"] = base64.b64encode(template).decode("ascii")
@@ -85,7 +87,9 @@ class ScreenVision:
         """templates is a folder (str) or a list of image paths, all on the device."""
         if not templates:
             raise ValueError("templates cannot be empty")
-        data = _match_options(threshold, screen_processing, template_processing, display_id)
+        data = _match_options(
+            threshold, screen_processing, template_processing, display_id
+        )
         if isinstance(templates, str):
             data["imageFolder"] = templates
         else:

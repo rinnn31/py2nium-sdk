@@ -23,5 +23,6 @@ def test_optional_rejects_wrong_type() -> None:
     with pytest.raises(ProtocolError):
         optional({"name": 1}, "name", str)
 
+
 def test_command_data_defaults_to_none() -> None:
     assert CommandInfo("GET", "/ping").data is None
