@@ -42,6 +42,7 @@ class AndroidElement(SearchContext):
 
     @property
     def element_id(self) -> str:
+        """Server-assigned element ID; reading it does not verify the cache entry."""
         return self._element_id
 
     def __repr__(self) -> str:
@@ -58,16 +59,44 @@ class AndroidElement(SearchContext):
         return self._executor.execute_command(path, route.method, data)
 
     def get_attribute(self, name: str) -> str | int | bool | None:
+        """Read a named attribute from the currently cached Android element.
+
+        Args:
+            name: Server attribute name, such as ``text`` or ``resource-id``.
+
+        Returns:
+            A string, integer, boolean, or None if no value was returned.
+
+        Raises:
+            Py2niumError: The element is unavailable, the request failed, or the
+                response contains an unexpected attribute type.
+        """
         value = self._execute(routes.ELEMENT_ATTRIBUTE, name)
         if value is None or isinstance(value, (str, int)):
             return value
         raise ProtocolError(f"unexpected value for attribute {name!r}")
 
     def get_text(self) -> str | None:
+        """Read the element's text attribute.
+
+        Returns:
+            Text as a string, or None if no text value was returned.
+
+        Raises:
+            Py2niumError: The attribute request failed or returned an invalid value.
+        """
         value = self.get_attribute("text")
         return None if value is None else str(value)
 
     def get_bounds(self) -> Rect:
+        """Read the element's screen bounds.
+
+        Returns:
+            A rectangle with left, top, right, and bottom edges in screen pixels.
+
+        Raises:
+            Py2niumError: The request failed or the bounds are missing or malformed.
+        """
         value = self.get_attribute("bounds")
         match = _BOUNDS.fullmatch(value) if isinstance(value, str) else None
         if match is None:
@@ -75,7 +104,18 @@ class AndroidElement(SearchContext):
         return Rect(*(int(number) for number in match.groups()))
 
     def get_child(self, index: int = 0) -> "AndroidElement":
-        """Raise InvalidInputError if the index is out of range."""
+        """Get one immediate child by index.
+
+        Args:
+            index: Zero-based child position.
+
+        Returns:
+            A handle to the requested child.
+
+        Raises:
+            InvalidInputError: The index is out of range.
+            Py2niumError: The request otherwise failed or returned invalid child data.
+        """
         data = self._execute(
             routes.ELEMENT_CHILDREN, data={"query": "get", "index": index}
         )
@@ -85,17 +125,41 @@ class AndroidElement(SearchContext):
         return children[0]
 
     def get_children(self) -> list["AndroidElement"]:
+        """Get the immediate children of this element.
+
+        Returns:
+            Child handles in server order, or an empty list if there are no children.
+
+        Raises:
+            Py2niumError: The request failed or returned invalid child data.
+        """
         return self._to_elements(
             self._execute(routes.ELEMENT_CHILDREN, data={"query": "get_all"})
         )
 
     def get_child_count(self) -> int:
+        """Count the immediate children of this element.
+
+        Returns:
+            The number of children.
+
+        Raises:
+            Py2niumError: The request failed or returned an invalid count.
+        """
         count = self._execute(routes.ELEMENT_CHILDREN, data={"query": "count"})
         if not isinstance(count, int):
             raise ProtocolError("expected a child count")
         return count
 
     def get_parent(self) -> "AndroidElement | None":
+        """Get the immediate parent of this element.
+
+        Returns:
+            A handle to the parent, or None if the server returned no parent.
+
+        Raises:
+            Py2niumError: The request failed or returned an invalid parent ID.
+        """
         parent_id = self._execute(routes.ELEMENT_PARENT)
         if parent_id is None:
             return None
@@ -104,25 +168,77 @@ class AndroidElement(SearchContext):
         return AndroidElement(parent_id, self._executor)
 
     def refresh(self) -> bool:
+        """Ask Android to refresh the element's accessibility node.
+
+        Returns:
+            True if the server reports that the node was refreshed; otherwise False.
+
+        Raises:
+            Py2niumError: The refresh request failed, for example if the ID was evicted.
+        """
         return self._execute(routes.ELEMENT_REFRESH) is True
 
     def delete(self) -> None:
-        """Remove the element from the server cache; this id stops working."""
+        """Evict this element ID from the server cache without changing the UI.
+
+        Returns:
+            None. The evicted ID can no longer be used to address the element.
+
+        Raises:
+            Py2niumError: The cache deletion request failed.
+        """
         self._execute(routes.ELEMENT_DELETE)
 
     def click(
         self, *, x_offset: int = 0, y_offset: int = 0, duration_ms: int | None = None
     ) -> None:
+        """Tap or long-press this element. The server clamps the point to its bounds.
+
+        Args:
+            x_offset: Horizontal offset from the element center in pixels.
+            y_offset: Vertical offset from the element center in pixels.
+            duration_ms: Non-negative hold duration in milliseconds, or None for a tap.
+
+        Returns:
+            None.
+
+        Raises:
+            Py2niumError: The tap or long-press request failed.
+        """
         data = {"xOffset": x_offset, "yOffset": y_offset}
         if duration_ms is not None:
             data["duration"] = duration_ms
         self._execute(routes.ELEMENT_CLICK, data=data)
 
     def double_click(self, *, x_offset: int = 0, y_offset: int = 0) -> None:
+        """Double-tap this element. The server clamps the point to its bounds.
+
+        Args:
+            x_offset: Horizontal offset from the element center in pixels.
+            y_offset: Vertical offset from the element center in pixels.
+
+        Returns:
+            None.
+
+        Raises:
+            Py2niumError: The double-tap request failed.
+        """
         data = {"xOffset": x_offset, "yOffset": y_offset}
         self._execute(routes.ELEMENT_DOUBLE_CLICK, data=data)
 
     def set_text(self, text: str, *, append: bool = False) -> None:
+        """Set the text of this element.
+
+        Args:
+            text: Text to enter.
+            append: Append to existing text instead of replacing it.
+
+        Returns:
+            None.
+
+        Raises:
+            Py2niumError: The text input request failed.
+        """
         self._execute(
             routes.ELEMENT_SET_TEXT, data={"text": text, "isAppendMode": append}
         )
@@ -130,6 +246,18 @@ class AndroidElement(SearchContext):
     def drag_to(
         self, target: "AndroidElement | tuple[int, int]", *, speed: int | None = None
     ) -> None:
+        """Drag this element to another element or to a screen point.
+
+        Args:
+            target: Destination element or an (x, y) pair in screen pixels.
+            speed: Movement speed in pixels per second, or None to omit it.
+
+        Returns:
+            None.
+
+        Raises:
+            Py2niumError: The drag request failed.
+        """
         data: dict[str, object]
         if isinstance(target, AndroidElement):
             data = {"targetElement": target.element_id}
@@ -140,19 +268,67 @@ class AndroidElement(SearchContext):
     def swipe(
         self, direction: Direction, percent: float, *, speed: int | None = None
     ) -> None:
+        """Swipe within the element's bounds.
+
+        Args:
+            direction: Direction of the swipe.
+            percent: Swipe distance as a ratio, passed to the server unchanged.
+            speed: Movement speed in pixels per second, or None to omit it.
+
+        Returns:
+            None.
+
+        Raises:
+            Py2niumError: The swipe request failed or the server rejected an argument.
+        """
         data = {"direction": direction, "percent": percent}
         self._execute(routes.ELEMENT_SWIPE, data=_with_speed(data, speed))
 
     def fling(self, direction: Direction, *, speed: int | None = None) -> bool:
-        """Return True if there is more content to scroll."""
+        """Fling this element in the given direction.
+
+        Args:
+            direction: Direction of the fling.
+            speed: Movement speed in pixels per second, or None to omit it.
+
+        Returns:
+            True if the server reports more content to scroll; otherwise False.
+
+        Raises:
+            Py2niumError: The fling request failed.
+        """
         data = _with_speed({"direction": direction}, speed)
         return self._execute(routes.ELEMENT_FLING, data=data) is True
 
     def pinch_open(self, percent: float, *, speed: int | None = None) -> None:
+        """Perform an outward two-finger pinch on this element.
+
+        Args:
+            percent: Non-negative pinch distance ratio.
+            speed: Movement speed in pixels per second, or None to omit it.
+
+        Returns:
+            None.
+
+        Raises:
+            Py2niumError: The pinch request failed or the server rejected an argument.
+        """
         data = _with_speed({"percent": percent}, speed)
         self._execute(routes.ELEMENT_PINCH_OPEN, data=data)
 
     def pinch_close(self, percent: float, *, speed: int | None = None) -> None:
+        """Perform an inward two-finger pinch on this element.
+
+        Args:
+            percent: Non-negative pinch distance ratio.
+            speed: Movement speed in pixels per second, or None to omit it.
+
+        Returns:
+            None.
+
+        Raises:
+            Py2niumError: The pinch request failed or the server rejected an argument.
+        """
         data = _with_speed({"percent": percent}, speed)
         self._execute(routes.ELEMENT_PINCH_CLOSE, data=data)
 
@@ -161,10 +337,30 @@ class AndroidElement(SearchContext):
         action: NodeAction | int,
         args: Mapping[str, str | int | bool] | None = None,
     ) -> bool:
+        """Perform an Android accessibility action on this element.
+
+        Args:
+            action: Android action constant or its raw integer ID.
+            args: Action-specific Android argument names and values, if needed.
+
+        Returns:
+            True if the server reports that Android performed the action; otherwise False.
+
+        Raises:
+            Py2niumError: The accessibility action request failed.
+        """
         data = {"action": action, "args": dict(args or {})}
         return self._execute(routes.ELEMENT_ACTION, data=data) is True
 
     def focus(self) -> bool:
+        """Request input focus for this element.
+
+        Returns:
+            True if the server reports that the focus action succeeded; otherwise False.
+
+        Raises:
+            Py2niumError: The focus action request failed.
+        """
         return self.perform_action(NodeAction.FOCUS)
 
 

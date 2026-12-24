@@ -8,6 +8,8 @@ from py2nium.common.errors import ProtocolError
 
 @dataclass(frozen=True, slots=True)
 class DeviceInfo:
+    """Android device metadata, including SDK level and reported screen size."""
+
     sdk: int
     os: str
     screen_size: str
@@ -18,6 +20,17 @@ class DeviceInfo:
 
     @classmethod
     def from_json(cls, data: object) -> Self:
+        """Parse device information from a decoded JSON response.
+
+        Args:
+            data: Decoded device info object, without the response envelope.
+
+        Returns:
+            Device metadata populated from the required response fields.
+
+        Raises:
+            ProtocolError: The object or a required field is missing or invalid.
+        """
         if not isinstance(data, dict):
             raise ProtocolError("device info must be a JSON object")
         return cls(
@@ -44,6 +57,8 @@ class Point(NamedTuple):
 
 
 class Rect(NamedTuple):
+    """Rectangle defined by its left, top, right, and bottom edges in pixels."""
+
     left: int
     top: int
     right: int

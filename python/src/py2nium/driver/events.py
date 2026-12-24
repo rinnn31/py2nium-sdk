@@ -7,7 +7,13 @@ from py2nium.common.errors import ProtocolError
 
 @dataclass(frozen=True, slots=True)
 class AccessibilityEvent:
-    """A buffered event with device uptime and query epoch times in milliseconds."""
+    """An Android accessibility event from the server's buffer.
+
+    Attributes:
+        event_id: Android accessibility event type, as an integer.
+        timestamp: Event time as device uptime in milliseconds.
+        query_time: Query time in milliseconds since the Unix epoch.
+    """
 
     event_id: int
     timestamp: int
@@ -15,7 +21,17 @@ class AccessibilityEvent:
 
     @classmethod
     def from_json(cls, data: object) -> Self:
-        """Parse a buffered event, ignoring unrecognized fields."""
+        """Parse a buffered accessibility event, ignoring unrecognized fields.
+
+        Args:
+            data: Decoded event object with its type and timestamps.
+
+        Returns:
+            The parsed accessibility event.
+
+        Raises:
+            ProtocolError: The object or a required field is missing or invalid.
+        """
         if not isinstance(data, dict):
             raise ProtocolError("expected an accessibility event object")
         return cls(

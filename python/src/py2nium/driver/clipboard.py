@@ -14,16 +14,27 @@ class ClipboardDataType(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class ClipboardContent:
+    """Clipboard item containing a server-reported type and its text or URI."""
+
     data_type: str
     data: str
 
 
 class ClipboardManager:
+    """Read, replace, or clear the Android clipboard."""
+
     def __init__(self, executor: CommandExecutor) -> None:
         self._executor = executor
 
     def get(self) -> ClipboardContent | None:
-        """Return None if the clipboard is empty or holds an unsupported item."""
+        """Read the current Android clipboard item.
+
+        Returns:
+            Text or URI clipboard content, or None if empty or unsupported.
+
+        Raises:
+            Py2niumError: The request failed or returned invalid clipboard data.
+        """
         route = routes.CLIPBOARD_GET
         data = self._executor.execute_command(route.get_path(), route.method, None)
         if data is None:
@@ -35,13 +46,44 @@ class ClipboardManager:
         )
 
     def set_text(self, text: str) -> bool:
+        """Replace the Android clipboard contents with plain text.
+
+        Args:
+            text: Non-empty text to copy to the clipboard.
+
+        Returns:
+            True if the server reports success; otherwise False.
+
+        Raises:
+            ValueError: The text is empty.
+            Py2niumError: The clipboard request failed.
+        """
         return self._set(ClipboardDataType.PLAIN_TEXT, text)
 
     def set_uri(self, uri: str) -> bool:
+        """Replace the Android clipboard contents with a URI item.
+
+        Args:
+            uri: Non-empty URI string to copy to the clipboard.
+
+        Returns:
+            True if the server reports success; otherwise False.
+
+        Raises:
+            ValueError: The URI is empty.
+            Py2niumError: The clipboard request failed.
+        """
         return self._set(ClipboardDataType.URI, uri)
 
     def clear(self) -> None:
-        """Needs Android 9 (API 28) or higher."""
+        """Clear the Android clipboard. Requires Android 9 (API 28) or later.
+
+        Returns:
+            None.
+
+        Raises:
+            Py2niumError: The request failed or clearing is unsupported on the device.
+        """
         route = routes.CLIPBOARD_CLEAR
         self._executor.execute_command(route.get_path(), route.method, None)
 

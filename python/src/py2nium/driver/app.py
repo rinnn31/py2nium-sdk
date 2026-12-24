@@ -21,7 +21,17 @@ class AppInfo:
 
     @classmethod
     def from_json(cls, data: object) -> Self:
-        """Parse an application info response."""
+        """Parse installed app metadata from a decoded JSON response.
+
+        Args:
+            data: Decoded application info object, without the response envelope.
+
+        Returns:
+            App metadata; optional activity, service, and dump fields may be None.
+
+        Raises:
+            ProtocolError: A required field is missing or a field has the wrong type.
+        """
         if not isinstance(data, dict):
             raise ProtocolError("expected an application info object")
         activities = optional(data, "activities", list)
@@ -49,7 +59,19 @@ class AppManager:
     def info(
         self, package_name: str, *, should_dump_info: bool | None = None
     ) -> AppInfo:
-        """Get metadata for an installed package, optionally including its diagnostic dump."""
+        """Get metadata for an installed package.
+
+        Args:
+            package_name: Android package name.
+            should_dump_info: Request a diagnostic dump; None uses the server default.
+
+        Returns:
+            Installed app metadata.
+
+        Raises:
+            InvalidInputError: The server rejected the package name or could not find it.
+            Py2niumError: The request otherwise failed or returned invalid app data.
+        """
         data: dict[str, object] = {"packageName": package_name}
         if should_dump_info is not None:
             data["shouldDumpInfo"] = should_dump_info
@@ -59,7 +81,14 @@ class AppManager:
         )
 
     def packages(self) -> list[str]:
-        """List installed package names."""
+        """List packages installed on the Android device.
+
+        Returns:
+            A list of Android package names.
+
+        Raises:
+            Py2niumError: The request failed or did not return a list of strings.
+        """
         route = routes.APP_PACKAGES
         return _strings(
             self._executor.execute_command(route.get_path(), route.method), "packages"
@@ -75,7 +104,25 @@ class AppManager:
         grant_permissions: bool | None = None,
         timeout_s: float = 300.0,
     ) -> None:
-        """Install an APK or XAPK from a path on the Android device."""
+        """Install an APK or XAPK from a path on the Android device.
+
+        Installation flags and the user ID use server defaults when omitted.
+
+        Args:
+            apk_path: Path on the Android device ending in .apk or .xapk.
+            reinstall: Allow replacing an installed app while keeping its data.
+            allow_downgrade: Allow installing a lower version.
+            user_id: Non-negative Android user ID to install for.
+            grant_permissions: Request automatic granting of runtime permissions.
+            timeout_s: Finite, positive transport timeout in seconds.
+
+        Returns:
+            None.
+
+        Raises:
+            ValueError: The file extension, user ID, or timeout is invalid.
+            Py2niumError: The installation request failed.
+        """
         if not apk_path.endswith((".apk", ".xapk")):
             raise ValueError("apk_path must end in .apk or .xapk")
         if user_id is not None and user_id < 0:

@@ -18,9 +18,32 @@ DEFAULT_BASE_URL = "http://127.0.0.1:8080/py2nium"
 
 
 class Py2niumDriver(SearchContext):
+    """Connect to Py2nium and control an Android device synchronously.
+
+    Attributes:
+        app: Installed app queries and APK installation.
+        clipboard: Clipboard access.
+        network: Network settings and Wi-Fi connection.
+        screen: Screenshots and image matching.
+    """
+
     def __init__(
         self, base_url: str | None = None, *, handler: CommandHandler | None = None
     ) -> None:
+        """Initialize the driver and check the connection with a device-info request.
+
+        Args:
+            base_url: Server URL including the API prefix. Defaults to
+                http://127.0.0.1:8080/py2nium when no handler is supplied.
+            handler: Custom command handler. The caller remains responsible for it.
+
+        Returns:
+            None.
+
+        Raises:
+            ValueError: Both a base URL and a handler were supplied.
+            Py2niumError: The initial device-info request or response check failed.
+        """
         if base_url is not None and handler is not None:
             raise ValueError("pass either base_url or handler, not both")
 
@@ -41,6 +64,11 @@ class Py2niumDriver(SearchContext):
             raise
 
     def close(self) -> None:
+        """Close the transport created by this driver, leaving custom handlers open.
+
+        Returns:
+            None.
+        """
         if self._owns_handler:
             self._executor.close()
 
@@ -65,48 +93,160 @@ class Py2niumDriver(SearchContext):
         )
 
     def ping(self) -> bool:
-        """Check server health, raising an SDK error if the response is not pong."""
+        """Check server health with a five-second transport timeout.
+
+        Returns:
+            True when the server responds with HTTP 200 and the exact body ``pong``.
+
+        Raises:
+            TransportError: The request could not be delivered or timed out.
+            ProtocolError: The HTTP status or body did not match the health response.
+        """
         return self._execute(routes.PING, timeout_s=5.0) is True
 
     def get_device_info(self) -> DeviceInfo:
+        """Read Android device and display information from the server.
+
+        Returns:
+            Device metadata, including the Android SDK level and screen size.
+
+        Raises:
+            Py2niumError: The request failed or returned invalid device information.
+        """
         return DeviceInfo.from_json(self._execute(routes.DEVICE_INFO))
 
     def dump_view_hierarchy(self, *, include_invisible: bool = False) -> str:
+        """Dump the current Android view hierarchy as XML.
+
+        Args:
+            include_invisible: Include nodes that are not visible.
+
+        Returns:
+            The XML hierarchy as a string.
+
+        Raises:
+            Py2niumError: The request failed or the response was not a string.
+        """
         query = {"dumpInvisibleNode": "true" if include_invisible else "false"}
         return _as_str(self._execute(routes.DUMP_VIEW_HIERARCHY, query))
 
     def execute_shell(self, command: str) -> str:
+        """Run a shell command on the Android device, not on the SDK host.
+
+        Args:
+            command: Non-empty shell command to execute on the device.
+
+        Returns:
+            The shell output reported by the server, not a numeric exit code.
+
+        Raises:
+            ValueError: The command is empty.
+            Py2niumError: The request failed or the output was not a string.
+        """
         if not command:
             raise ValueError("command cannot be empty")
         return _as_str(self._execute(routes.SHELL, {"cmd": command}))
 
     def send_key(self, key_code: int, *, meta_state: int = 0) -> bool:
+        """Send an Android key press.
+
+        Args:
+            key_code: Android key code as an integer.
+            meta_state: Android modifier bitmask; zero means no modifiers.
+
+        Returns:
+            True if the server reports success; otherwise False.
+
+        Raises:
+            Py2niumError: The key request failed.
+        """
         data = {"keyCode": key_code, "metaState": meta_state}
         return self._execute(routes.SEND_KEY, data) is True
 
     def send_keys(self, key_codes: Sequence[int], *, meta_state: int = 0) -> bool:
+        """Send multiple Android key presses in one request.
+
+        Args:
+            key_codes: Sequence of integer Android key codes.
+            meta_state: Android modifier bitmask; zero means no modifiers.
+
+        Returns:
+            True if the server reports success; otherwise False.
+
+        Raises:
+            Py2niumError: The key request failed.
+        """
         data = {"keyCodes": list(key_codes), "metaState": meta_state}
         return self._execute(routes.SEND_KEYS, data) is True
 
     def set_rotation(self, rotation: int, *, display_id: int = 0) -> None:
-        """Use 0, 90, 180, 270 or 360; -1 freezes and -2 unfreezes."""
+        """Set the rotation of an Android display, or freeze or unfreeze rotation.
+
+        Args:
+            rotation: Rotation in degrees (0, 90, 180, 270, or 360), or -1 to
+                freeze rotation or -2 to unfreeze it.
+            display_id: Android display ID.
+
+        Returns:
+            None.
+
+        Raises:
+            ValueError: The rotation is not one of the supported values.
+            Py2niumError: The rotation request failed.
+        """
         if rotation not in (0, 90, 180, 270, 360, -1, -2):
             raise ValueError(f"invalid rotation: {rotation}")
         self._execute(routes.ROTATION, {"rotation": rotation, "displayId": display_id})
 
     def show_toast(self, text: str, *, long: bool = True) -> None:
+        """Show a toast notification on Android.
+
+        Args:
+            text: Non-empty message to display.
+            long: Use Android's long toast duration rather than its short duration.
+
+        Returns:
+            None.
+
+        Raises:
+            ValueError: The message is empty.
+            Py2niumError: The toast request failed.
+        """
         if not text:
             raise ValueError("text cannot be empty")
         self._execute(routes.SHOW_TOAST, {"text": text, "duration": 1 if long else 0})
 
     def perform_global_action(self, action: int) -> bool:
-        """Perform an Android global accessibility action by its integer ID."""
+        """Perform a global Android accessibility action.
+
+        Args:
+            action: Integer Android global action ID.
+
+        Returns:
+            Whether Android performed the action.
+
+        Raises:
+            Py2niumError: The request failed or did not return a boolean.
+        """
         return _as_bool(self._execute(routes.GLOBAL_ACTION, {"action": action}))
 
     def query_events(
         self, *, count: int | None = None, delta_time_ms: int | None = None
     ) -> list[AccessibilityEvent]:
-        """Return buffered accessibility events, newest first; count takes precedence."""
+        """Read buffered Android accessibility events.
+
+        Args:
+            count: Maximum number of recent events to return. If both filters are
+                supplied, the server uses this one.
+            delta_time_ms: Look-back window in milliseconds.
+
+        Returns:
+            Matching events, newest first. The list can be empty.
+
+        Raises:
+            ValueError: Neither filter was supplied, or a filter is negative.
+            Py2niumError: The request failed or returned invalid event data.
+        """
         data: dict[str, int] = {}
         if count is not None:
             if count < 0:
@@ -124,7 +264,19 @@ class Py2niumDriver(SearchContext):
         return [AccessibilityEvent.from_json(event) for event in events]
 
     def wait_for_event(self, event_id: int, *, timeout_ms: int) -> bool:
-        """Wait up to timeout_ms milliseconds for an Android accessibility event type."""
+        """Wait for an Android accessibility event of the requested type.
+
+        Args:
+            event_id: Integer Android accessibility event type.
+            timeout_ms: Maximum server wait in milliseconds, from 0 to 600,000.
+
+        Returns:
+            True if the event arrived before the wait expired; otherwise False.
+
+        Raises:
+            ValueError: The timeout is outside the allowed range.
+            Py2niumError: The request failed or did not return a boolean.
+        """
         if not 0 <= timeout_ms <= 600_000:
             raise ValueError("timeout_ms must be between 0 and 600000")
         data = {"eventId": event_id, "timeout": timeout_ms}
@@ -133,15 +285,55 @@ class Py2niumDriver(SearchContext):
         )
 
     def click(self, x: int, y: int, *, display_id: int | None = None) -> None:
+        """Tap a point on an Android display.
+
+        Args:
+            x: Horizontal coordinate in pixels.
+            y: Vertical coordinate in pixels.
+            display_id: Android display ID, or None for the server default.
+
+        Returns:
+            None.
+
+        Raises:
+            Py2niumError: The tap request failed.
+        """
         self._gesture(routes.GESTURE_CLICK, {"x": x, "y": y}, displayId=display_id)
 
     def long_click(
         self, x: int, y: int, *, duration_ms: int, display_id: int | None = None
     ) -> None:
+        """Press and hold a point on an Android display.
+
+        Args:
+            x: Horizontal coordinate in pixels.
+            y: Vertical coordinate in pixels.
+            duration_ms: Non-negative hold duration in milliseconds.
+            display_id: Android display ID, or None for the server default.
+
+        Returns:
+            None.
+
+        Raises:
+            Py2niumError: The long-press request failed or was rejected.
+        """
         data = {"x": x, "y": y, "duration": duration_ms}
         self._gesture(routes.GESTURE_CLICK, data, displayId=display_id)
 
     def double_click(self, x: int, y: int, *, display_id: int | None = None) -> None:
+        """Tap the same point twice on an Android display.
+
+        Args:
+            x: Horizontal coordinate in pixels.
+            y: Vertical coordinate in pixels.
+            display_id: Android display ID, or None for the server default.
+
+        Returns:
+            None.
+
+        Raises:
+            Py2niumError: The double-tap request failed.
+        """
         self._gesture(
             routes.GESTURE_DOUBLE_CLICK, {"x": x, "y": y}, displayId=display_id
         )
@@ -156,6 +348,22 @@ class Py2niumDriver(SearchContext):
         speed: int | None = None,
         display_id: int | None = None,
     ) -> None:
+        """Swipe between two points on an Android display.
+
+        Args:
+            start_x: Starting horizontal coordinate in pixels.
+            start_y: Starting vertical coordinate in pixels.
+            end_x: Ending horizontal coordinate in pixels.
+            end_y: Ending vertical coordinate in pixels.
+            speed: Movement speed in pixels per second, or None for the server default.
+            display_id: Android display ID, or None for the server default.
+
+        Returns:
+            None.
+
+        Raises:
+            Py2niumError: The swipe request failed.
+        """
         data = {"startX": start_x, "startY": start_y, "endX": end_x, "endY": end_y}
         self._gesture(routes.GESTURE_SWIPE, data, speed=speed, displayId=display_id)
 
@@ -169,6 +377,22 @@ class Py2niumDriver(SearchContext):
         speed: int | None = None,
         display_id: int | None = None,
     ) -> None:
+        """Drag from one point to another on an Android display.
+
+        Args:
+            start_x: Starting horizontal coordinate in pixels.
+            start_y: Starting vertical coordinate in pixels.
+            end_x: Ending horizontal coordinate in pixels.
+            end_y: Ending vertical coordinate in pixels.
+            speed: Movement speed in pixels per second, or None for the server default.
+            display_id: Android display ID, or None for the server default.
+
+        Returns:
+            None.
+
+        Raises:
+            Py2niumError: The drag request failed.
+        """
         data = {
             "startX": start_x,
             "startY": start_y,

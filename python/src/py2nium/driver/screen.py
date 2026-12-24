@@ -24,6 +24,22 @@ class ScreenVision:
         crop: Rect | None = None,
         display_id: int | None = None,
     ) -> bytes:
+        """Capture an Android screenshot and return the decoded image bytes.
+
+        Args:
+            image_format: Image encoding to use, or None for the server default.
+            quality: Compression quality from 0 to 100, or None for the server default.
+            scale: Positive scale factor, or None for the server default.
+            crop: Crop rectangle in screen pixels, or None for no crop.
+            display_id: Android display ID, or None for the server default.
+
+        Returns:
+            Image bytes in the selected format, not a Base64 string.
+
+        Raises:
+            ValueError: The quality is out of range or the scale is not positive.
+            Py2niumError: Capture failed or did not return valid Base64 image data.
+        """
         options = _capture_options(image_format, quality, scale, crop, display_id)
         data = self._send(routes.SCREENSHOT, options)
         if not isinstance(data, str):
@@ -43,6 +59,23 @@ class ScreenVision:
         crop: Rect | None = None,
         display_id: int | None = None,
     ) -> None:
+        """Capture a screenshot and save it on the Android device.
+
+        Args:
+            path: Non-empty destination path on the Android device, not the SDK host.
+            image_format: Image encoding to use, or None for the server default.
+            quality: Compression quality from 0 to 100, or None for the server default.
+            scale: Positive scale factor, or None for the server default.
+            crop: Crop rectangle in screen pixels, or None for no crop.
+            display_id: Android display ID, or None for the server default.
+
+        Returns:
+            None; no image bytes are returned.
+
+        Raises:
+            ValueError: The path is empty, quality is out of range, or scale is not positive.
+            Py2niumError: The screenshot could not be captured or saved.
+        """
         if not path:
             raise ValueError("path cannot be empty")
         options = _capture_options(image_format, quality, scale, crop, display_id)
@@ -58,7 +91,23 @@ class ScreenVision:
         template_processing: ImagePreprocessing | None = None,
         display_id: int = 0,
     ) -> list[MatchImageResult]:
-        """template is a path on the device (str) or image bytes from this machine."""
+        """Search a screenshot for one template image.
+
+        Args:
+            template: An Android-device path as a string, or encoded image file bytes.
+            threshold: Minimum match score from 0 to 1.
+            first_only: Return only the best match rather than all qualifying local maxima.
+            screen_processing: Optional preprocessing for the screenshot.
+            template_processing: Optional preprocessing for the template.
+            display_id: Android display ID to capture.
+
+        Returns:
+            A list of matches, empty if none qualify.
+
+        Raises:
+            ValueError: The template is empty or the threshold is out of range.
+            Py2niumError: The match request failed or returned invalid match data.
+        """
         if not template:
             raise ValueError("template cannot be empty")
         data = _match_options(
@@ -84,7 +133,23 @@ class ScreenVision:
         template_processing: ImagePreprocessing | None = None,
         display_id: int = 0,
     ) -> MatchImageResult | None:
-        """templates is a folder (str) or a list of image paths, all on the device."""
+        """Search a screenshot for the first matching template in a collection.
+
+        Args:
+            templates: An Android-device directory path or a sequence of image
+                paths on the Android device.
+            threshold: Minimum match score from 0 to 1.
+            screen_processing: Optional preprocessing for the screenshot.
+            template_processing: Optional preprocessing for the templates.
+            display_id: Android display ID to capture.
+
+        Returns:
+            The first qualifying result reported by the server, or None if no match.
+
+        Raises:
+            ValueError: The templates argument is empty or the threshold is out of range.
+            Py2niumError: The match request failed or returned invalid match data.
+        """
         if not templates:
             raise ValueError("templates cannot be empty")
         data = _match_options(

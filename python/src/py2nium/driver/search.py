@@ -22,12 +22,38 @@ class SearchContext(ABC):
     def _search_target(self, first: bool) -> tuple[routes.Route, tuple[str, ...]]: ...
 
     def find_element(self, by: By) -> AndroidElement | None:
+        """Find the first matching element in this search scope.
+
+        When called on an element, the search is scoped to its descendants.
+
+        Args:
+            by: Locator describing the match criteria and optional search timeout.
+
+        Returns:
+            The first matching element, or None when the server returns no matches.
+
+        Raises:
+            Py2niumError: The search failed or returned invalid element data.
+        """
         found = self._search(by, first=True)
         if not found:
             return None
         return found[0]
 
     def find_elements(self, by: By) -> list[AndroidElement]:
+        """Find all matching elements in this search scope.
+
+        When called on an element, the search is scoped to its descendants.
+
+        Args:
+            by: Locator describing the match criteria and optional search timeout.
+
+        Returns:
+            Matching element handles, or an empty list if none matched.
+
+        Raises:
+            Py2niumError: The search failed or returned invalid element data.
+        """
         return self._search(by, first=False)
 
     def _search(self, by: By, *, first: bool) -> list[AndroidElement]:

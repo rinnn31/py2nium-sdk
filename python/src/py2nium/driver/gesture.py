@@ -12,21 +12,68 @@ class GestureActionBuilder:
         self._actions: list[dict[str, object]] = []
 
     def touch_down(self, x: int, y: int) -> Self:
+        """Queue a touch-down step without sending it yet.
+
+        Args:
+            x: Horizontal coordinate in screen pixels.
+            y: Vertical coordinate in screen pixels.
+
+        Returns:
+            This builder for chaining.
+        """
         return self._add("touch_down", x=x, y=y)
 
     def move_to(self, x: int, y: int) -> Self:
+        """Queue a touch-move step without sending it yet.
+
+        Args:
+            x: Destination horizontal coordinate in screen pixels.
+            y: Destination vertical coordinate in screen pixels.
+
+        Returns:
+            This builder for chaining.
+        """
         return self._add("touch_move", x=x, y=y)
 
     def touch_up(self, x: int, y: int) -> Self:
+        """Queue a touch-release step without sending it yet.
+
+        Args:
+            x: Release horizontal coordinate in screen pixels.
+            y: Release vertical coordinate in screen pixels.
+
+        Returns:
+            This builder for chaining.
+        """
         return self._add("touch_up", x=x, y=y)
 
     def wait(self, duration_ms: int) -> Self:
+        """Queue a delay between gesture steps without waiting locally.
+
+        Args:
+            duration_ms: Non-negative delay in milliseconds.
+
+        Returns:
+            This builder for chaining.
+
+        Raises:
+            ValueError: The delay is negative.
+        """
         if duration_ms < 0:
             raise ValueError("duration_ms cannot be negative")
         return self._add("wait", duration=duration_ms)
 
     def perform(self) -> None:
-        """Send the collected steps and reset the builder."""
+        """Send queued gesture steps, doing nothing if the queue is empty.
+
+        The queue is cleared before sending, even if the request fails.
+
+        Returns:
+            None.
+
+        Raises:
+            Py2niumError: The gesture request failed.
+        """
         if not self._actions:
             return
         actions, self._actions = self._actions, []

@@ -9,11 +9,26 @@ DEFAULT_HANDLE_TIMEOUT: float | None = None
 
 
 class HttpHandler(CommandHandler):
+    """Default transport using a reusable HTTP session."""
+
     def __init__(self, base_url: str):
         self._base_url = base_url
         self._session = requests.Session()
 
     def handle(self, command: CommandInfo, *, timeout: float | None = None) -> Response:
+        """Send one command over HTTP.
+
+        Args:
+            command: SDK request to deliver.
+            timeout: Transport timeout override in seconds, or None to use the command's
+                timeout. If neither specifies a timeout, no timeout is set.
+
+        Returns:
+            HTTP status, lowercase header names, and body bytes, including for errors.
+
+        Raises:
+            TransportError: The HTTP request failed or timed out.
+        """
         if timeout is None:
             timeout = command.timeout_s
         is_get = command.method == "GET"
@@ -41,4 +56,9 @@ class HttpHandler(CommandHandler):
         )
 
     def close(self) -> None:
+        """Close the HTTP session and release its connections.
+
+        Returns:
+            None.
+        """
         self._session.close()
