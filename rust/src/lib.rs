@@ -1,14 +1,10 @@
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
-}
+//! Synchronous contracts for the Py2nium SDK.
+//!
+//! This foundation exposes commands, raw responses, custom handlers, and typed
+//! errors. It does not yet provide a driver, endpoints, or an HTTP handler.
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+mod error;
+mod transport;
 
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
-    }
-}
+pub use error::{Error, ServerError, TransportError};
+pub use transport::{Command, CommandHandler, Method, RawResponse};
