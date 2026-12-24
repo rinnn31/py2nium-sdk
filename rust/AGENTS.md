@@ -14,7 +14,7 @@ Read [the monorepo rules](../AGENTS.md) and [the protocol](../PROTOCOL.md) first
 ## Architecture and public API
 
 - Keep the SDK synchronous; use `ureq` in the default HTTP handler only. No HTTP crate types may leak into the public API or handler interface.
-- Separate the public API, command executor, and command handler. Public methods own typed inputs and validation. The executor owns routes, serialization, envelope parsing, error mapping, and command timeout selection.
+- Separate the public API, command executor, and command handler. Public methods own typed inputs and validation. Keep endpoint declarations and shared request types in `command/routes.rs`. Private endpoint adapters next to each driver or service select routes and decoders and build requests. The executor handles serialization, envelope parsing, error mapping, and effective timeout selection.
 - The pluggable handler accepts an SDK-owned command and returns an SDK-owned raw response (status, headers, body), including HTTP errors. Only transport failures are handler errors. Honor the command timeout.
 - Keep items private by default. Use `pub(crate)` for shared internals and deliberately re-export the supported API from `lib.rs`.
 - Use required arguments for required inputs, `Option` for simple optionals, and parameter structs for larger request shapes. Use builders sparingly, where they improve ergonomics.

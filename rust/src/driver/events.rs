@@ -1,6 +1,6 @@
 use serde::Deserialize;
 
-use crate::{Error, command::routes};
+use crate::Error;
 
 use super::Device;
 
@@ -34,7 +34,7 @@ impl Device<'_, '_> {
                 "event query filters must be nonnegative".into(),
             ));
         }
-        self.0.execute(routes::query_events(count, delta_time_ms))
+        self.0.execute(endpoint::query_events(count, delta_time_ms))
     }
 
     /// Waits for an Android accessibility event type, using a server timeout
@@ -46,6 +46,40 @@ impl Device<'_, '_> {
             ));
         }
         self.0
-            .execute(routes::wait_event(event_id, timeout_ms as u64))
+            .execute(endpoint::wait_event(event_id, timeout_ms as u64))
+    }
+}
+
+mod endpoint {
+    use super::Event;
+    use crate::command::routes::{
+        EVENT_QUERY, EVENT_WAIT, Request, Timeout, required, with_optional,
+    };
+    use serde_json::{Value, json};
+    use std::time::Duration;
+
+    pub(super) fn query_events(
+        count: Option<i32>,
+        delta_time_ms: Option<i32>,
+    ) -> Request<Vec<Event>> {
+        let body = with_optional(
+            json!({}),
+            [
+                ("count", count.map(Value::from)),
+                ("deltaTime", delta_time_ms.map(Value::from)),
+            ],
+        );
+        required(EVENT_QUERY, Some(body))
+    }
+
+    pub(super) fn wait_event(event_id: i32, timeout_ms: u64) -> Request<bool> {
+        let mut request = required(
+            EVENT_WAIT,
+            Some(json!({"eventId": event_id, "timeout": timeout_ms})),
+        );
+        request.set_timeout(Timeout::AtLeast(
+            Duration::from_millis(timeout_ms) + Duration::from_secs(5),
+        ));
+        request
     }
 }

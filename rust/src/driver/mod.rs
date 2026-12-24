@@ -87,6 +87,22 @@ impl<'a> Driver<'a> {
     ///
     /// Returns an SDK error for an unsuccessful status or transport failure.
     pub fn ping(&self) -> Result<bool, Error> {
-        self.executor.ping()
+        self.executor.execute(endpoint::ping())
+    }
+}
+
+mod endpoint {
+    use crate::command::{
+        decode_envelope, is_success,
+        routes::{PING, Request},
+    };
+
+    pub(super) fn ping() -> Request<bool> {
+        Request::new(PING, None, |response| {
+            if is_success(response.status) {
+                return Ok(response.body == b"pong");
+            }
+            decode_envelope::<()>(response).map(|_| false)
+        })
     }
 }

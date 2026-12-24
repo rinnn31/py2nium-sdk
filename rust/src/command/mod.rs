@@ -9,7 +9,7 @@ pub(crate) mod routes;
 #[cfg(test)]
 mod tests;
 
-use routes::{PING, Request, Route, Timeout, encode_query};
+use routes::{Request, Route, Timeout, encode_query};
 
 const MAX_BODY: usize = 16 * 1024 * 1024;
 
@@ -45,14 +45,6 @@ impl<'a> Executor<'a> {
         self.api_version.borrow().clone()
     }
 
-    pub(crate) fn ping(&self) -> Result<bool, Error> {
-        let response = self.send(PING, &[], &[], None::<&()>, self.timeout)?;
-        if is_success(response.status) {
-            return Ok(response.body == b"pong");
-        }
-        decode_envelope::<()>(&response).map(|_| false)
-    }
-
     #[cfg(test)]
     fn json<T: DeserializeOwned>(
         &self,
@@ -72,15 +64,11 @@ impl<'a> Executor<'a> {
         };
         let query = request
             .query
-            .as_ref()
-            .map(|(key, value)| (*key, value.as_str()));
-        let response = self.send(
-            request.route,
-            &[],
-            query.as_slice(),
-            request.body.as_ref(),
-            timeout,
-        )?;
+            .iter()
+            .map(|(key, value)| (*key, value.as_str()))
+            .collect::<Vec<_>>();
+        let path = request.path.iter().map(String::as_str).collect::<Vec<_>>();
+        let response = self.send(request.route, &path, &query, request.body.as_ref(), timeout)?;
         (request.decode)(&response)
     }
 
@@ -143,11 +131,13 @@ struct WireError {
     metadata: Option<Map<String, Value>>,
 }
 
-fn is_success(status: u16) -> bool {
+pub(crate) fn is_success(status: u16) -> bool {
     (200..300).contains(&status)
 }
 
-fn decode_envelope<T: DeserializeOwned>(response: &RawResponse) -> Result<Option<T>, Error> {
+pub(crate) fn decode_envelope<T: DeserializeOwned>(
+    response: &RawResponse,
+) -> Result<Option<T>, Error> {
     let invalid = |reason| Error::InvalidResponse {
         status: response.status,
         reason,
@@ -170,14 +160,14 @@ fn decode_envelope<T: DeserializeOwned>(response: &RawResponse) -> Result<Option
         .map_err(|_| invalid("unexpected JSON data type"))
 }
 
-fn decode_required<T: DeserializeOwned>(response: &RawResponse) -> Result<T, Error> {
+pub(crate) fn decode_required<T: DeserializeOwned>(response: &RawResponse) -> Result<T, Error> {
     decode_envelope(response)?.ok_or(Error::InvalidResponse {
         status: response.status,
         reason: "success envelope is missing required data",
     })
 }
 
-fn decode_void(response: &RawResponse) -> Result<(), Error> {
+pub(crate) fn decode_void(response: &RawResponse) -> Result<(), Error> {
     decode_envelope::<Value>(response).map(|_| ())
 }
 

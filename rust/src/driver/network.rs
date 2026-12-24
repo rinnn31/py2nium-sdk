@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-use crate::{Error, command::routes};
+use crate::Error;
 
 use super::Device;
 
@@ -28,7 +28,7 @@ pub struct WifiOptions<'a> {
 impl Device<'_, '_> {
     /// Queries whether the selected network feature is enabled.
     pub fn query_network(&self, network_type: NetworkType) -> Result<bool, Error> {
-        self.0.execute(routes::query_network(network_type))
+        self.0.execute(endpoint::query_network(network_type))
     }
 
     /// Sets a network feature's state. Wi-Fi connection settings are optional
@@ -39,10 +39,38 @@ impl Device<'_, '_> {
         enabled: bool,
         wifi: Option<WifiOptions<'_>>,
     ) -> Result<bool, Error> {
-        self.0.execute(routes::set_network(
+        self.0.execute(endpoint::set_network(
             network_type,
             enabled,
             wifi.unwrap_or_default(),
         ))
+    }
+}
+
+mod endpoint {
+    use super::{NetworkType, WifiOptions};
+    use crate::command::routes::{NETWORK, Request, required, with_optional};
+    use serde_json::{Value, json};
+
+    pub(super) fn query_network(network_type: NetworkType) -> Request<bool> {
+        required(
+            NETWORK,
+            Some(json!({"networkType": network_type, "action": "query"})),
+        )
+    }
+
+    pub(super) fn set_network(
+        network_type: NetworkType,
+        enabled: bool,
+        wifi: WifiOptions<'_>,
+    ) -> Request<bool> {
+        let body = with_optional(
+            json!({"networkType": network_type, "action": "set", "enabled": enabled}),
+            [
+                ("wifiSsid", wifi.ssid.map(Value::from)),
+                ("wifiPassword", wifi.password.map(Value::from)),
+            ],
+        );
+        required(NETWORK, Some(body))
     }
 }
