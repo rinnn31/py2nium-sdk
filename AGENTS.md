@@ -20,7 +20,6 @@ This file holds the rules shared by every SDK. A folder-level `AGENTS.md` may ad
 
 All SDKs expose the same concepts, with names adapted to each language's casing (`find_element` / `findElement` / `FindElement`).
 
-
 | Concept     | Responsibility                                                                             |
 | ----------- | ------------------------------------------------------------------------------------------ |
 | Client      | Command handler or connection settings; ping; entry point to the groups below              |
@@ -48,7 +47,6 @@ The wire contract is HTTP-shaped, but the SDK must not assume it talks to the se
 ```
 Public API -> Command executor -> Command handler (interface) -> ... -> server
 ```
-
 
 | Layer            | Owns                                                        | Must not know about                             |
 | ---------------- | ----------------------------------------------------------- | ----------------------------------------------- |
@@ -107,7 +105,6 @@ The command executor implements the response, error and timeout rules once. Endp
 
 * Units differ. Name parameters or use duration types so they cannot be confused:
 
-
 | Value                  | Unit                       |
 | ---------------------- | -------------------------- |
 | Locator`timeout`       | seconds (`0..60000`)       |
@@ -145,12 +142,12 @@ Validate on the client only what the protocol states clearly and what is cheap t
 
 ## Definition of done
 
-* [ ]  Matches `PROTOCOL.md` (names, types, defaults, units).
-* [ ]  Public API follows the parity rules above.
-* [ ]  Tests added or updated, and passing.
-* [ ]  Formatter, linter and type checker of that SDK pass.
-* [ ]  Public API documented; README or changelog updated if behavior changed.
-* [ ]  No new runtime dependency without a stated reason.
+* [ ] Matches `PROTOCOL.md` (names, types, defaults, units).
+* [ ] Public API follows the parity rules above.
+* [ ] Tests added or updated, and passing.
+* [ ] Formatter, linter and type checker of that SDK pass.
+* [ ] Public API documented; README or changelog updated if behavior changed.
+* [ ] No new runtime dependency without a stated reason.
 
 ## Open protocol questions
 
@@ -160,3 +157,21 @@ Confirm these against the server before relying on them. Remove each entry once 
 2. `fling` and `pinch_*` do not specify an upper bound for their values or the behavior when `speed` is omitted.
 3. `EventModel` is shown with `eventId`, `timestamp` and `queryTime` only. It is unclear whether other fields exist.
 4. `double_click` accepts `duration` but ignores it. SDKs should not expose it.
+
+## graphify
+
+Each language SDK (e.g., `./python`, `./dotnet`) maintains its own isolated knowledge graph at `<sdk-dir>/graphify-out/` with god nodes, community structure, and cross-file relationships.
+
+When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
+
+Rules:
+
+- **Always run from inside `<sdk-dir>`:** Never run `graphify` commands from the monorepo root. Always `cd <sdk-dir>` first so commands target `<sdk-dir>/graphify-out/` only.
+- **Query before reading:** When `<sdk-dir>/graphify-out/graph.json` exists, run `graphify query "<question>"` (inside `<sdk-dir>`) before your first grep, search, or source-file read. Include this rule and the exact `<sdk-dir>` in every subagent prompt that explores code. Read raw files only for lines already located by the graph or an earlier read.
+- **Targeted commands:** Inside `<sdk-dir>`, use `graphify path "<A>" "<B>"` for relationships, `graphify explain "<concept>"` for focused concepts, and `graphify section "<heading>"` for Markdown sections (avoid opening the full `.md`).
+- **Broad navigation:** If `<sdk-dir>/graphify-out/wiki/index.md` exists, use it before raw browsing. Read `<sdk-dir>/graphify-out/GRAPH_REPORT.md` only for broad architecture review or when query/path/explain lack context.
+- **Dirty files are normal:** Do not skip graphify because of dirty `graphify-out/` files unless the task is specifically about stale/incorrect graph output or the user opts out.
+- **Keep graph updated:** After modifying code in an SDK, run `graphify update .` **inside that `<sdk-dir>`** (AST-only, no API cost).
+- **Large diffs are expected:** A committed `graphify-out/graph.json` is rewritten whole on every build. Do not flag large PR diffs to it as churn or suggest skipping rebuilds/hooks.
+
+
