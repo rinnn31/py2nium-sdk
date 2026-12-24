@@ -51,19 +51,13 @@ pub enum Error {
     /// Input rejected by the server.
     #[error("invalid input: {0}")]
     InvalidInput(ServerError),
-    /// The requested element was not found.
-    #[error("element not found: {0}")]
-    ElementNotFound(ServerError),
-    /// The requested feature is unsupported.
-    #[error("feature not supported: {0}")]
-    FeatureNotSupported(ServerError),
     /// The server rejected an unknown path (`UnknowPathException` on the wire).
     #[error("unknown path: {0}")]
     UnknownPath(ServerError),
-    /// The server reported a screenshot failure.
-    #[error("screenshot failed: {0}")]
-    Screenshot(ServerError),
-    /// The server reported an unrecognized error type.
+    /// The server returned an HTTP 500 error envelope.
+    #[error("{0}")]
+    ServerError(ServerError),
+    /// An unrecognized server error outside HTTP 500.
     #[error("{0}")]
     UnknownServer(ServerError),
 }
@@ -73,10 +67,8 @@ impl Error {
     pub fn server_error(&self) -> Option<&ServerError> {
         match self {
             Self::InvalidInput(details)
-            | Self::ElementNotFound(details)
-            | Self::FeatureNotSupported(details)
             | Self::UnknownPath(details)
-            | Self::Screenshot(details)
+            | Self::ServerError(details)
             | Self::UnknownServer(details) => Some(details),
             Self::InvalidRequest(_) | Self::Transport(_) | Self::InvalidResponse { .. } => None,
         }

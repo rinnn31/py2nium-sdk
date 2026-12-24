@@ -49,15 +49,17 @@ fn ping_checks_exact_body_and_records_latest_version() {
 }
 
 #[test]
-fn ping_maps_simple_error_names_and_preserves_details() {
+fn ping_groups_http_500_and_preserves_error_details() {
     for (case, status, name) in [
         (0, 400, "InvalidInputException"),
         (1, 500, "ElementNotFoundException"),
-        (2, 500, "FeatureNotSupportedException"),
-        (3, 404, "UnknowPathException"),
-        (4, 500, "ScreenshotException"),
-        (5, 404, "UnknownPathException"),
-        (5, 500, "UnrecognizedException"),
+        (1, 500, "FeatureNotSupportedException"),
+        (1, 500, "ScreenshotException"),
+        (1, 500, "UnrecognizedException"),
+        (1, 500, "InvalidInputException"),
+        (1, 500, "UnknowPathException"),
+        (2, 404, "UnknowPathException"),
+        (3, 404, "UnknownPathException"),
     ] {
         let qualified = format!("example.server.{name}");
         let metadata = json!({"nested": [1, null, {"value": true}]});
@@ -75,11 +77,9 @@ fn ping_maps_simple_error_names_and_preserves_details() {
         assert!(matches!(
             (case, &error),
             (0, Error::InvalidInput(_))
-                | (1, Error::ElementNotFound(_))
-                | (2, Error::FeatureNotSupported(_))
-                | (3, Error::UnknownPath(_))
-                | (4, Error::Screenshot(_))
-                | (5, Error::UnknownServer(_))
+                | (1, Error::ServerError(_))
+                | (2, Error::UnknownPath(_))
+                | (3, Error::UnknownServer(_))
         ));
         let details = error.server_error().unwrap();
         assert_eq!(details.status, status);

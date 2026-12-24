@@ -433,8 +433,8 @@ fn clipboard_contracts_and_unsupported_clear() {
             .unwrap()
     );
     clipboard.clear().unwrap();
-    let Error::FeatureNotSupported(details) = clipboard.clear().unwrap_err() else {
-        panic!("expected unsupported feature error");
+    let Error::ServerError(details) = clipboard.clear().unwrap_err() else {
+        panic!("expected HTTP 500 server error");
     };
     assert_eq!(details.status, 500);
     assert_eq!(details.error_type, "FeatureNotSupportedException");

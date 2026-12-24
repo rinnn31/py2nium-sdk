@@ -188,12 +188,12 @@ fn classify_error(status: u16, error: WireError) -> Error {
         message: error.error_message,
         metadata: error.metadata,
     };
+    if status == 500 {
+        return Error::ServerError(details);
+    }
     match details.error_type.rsplit('.').next().unwrap_or_default() {
         "InvalidInputException" => Error::InvalidInput(details),
-        "ElementNotFoundException" => Error::ElementNotFound(details),
-        "FeatureNotSupportedException" => Error::FeatureNotSupported(details),
         "UnknowPathException" => Error::UnknownPath(details),
-        "ScreenshotException" => Error::Screenshot(details),
         _ => Error::UnknownServer(details),
     }
 }
