@@ -60,7 +60,7 @@ The handler interface has a single operation, plus the language's usual disposal
 execute(command) -> response
 ```
 
-* `command`: method, path relative to `/py2nium` (with parameters filled in and encoded), query, headers, body bytes, timeout.
+* `command`: method, path relative to `/py2nium` (with parameters filled in and encoded), query, body bytes, timeout.
 * `response`: status code, headers, body bytes.
 * Both types are SDK-owned. No HTTP library type may appear in them or in the public API.
 
@@ -85,7 +85,7 @@ The command executor implements the response, error and timeout rules once. Endp
 * Omit unset optional fields so that server defaults apply. Do not send `null`.
 * Use `POST` for `click` and `double_click` when sending a body.
 * Percent-encode path and query values.
-* Wire names are exact and case-sensitive. Most are camelCase (`elementId`, `isAppendMode`), query values are lowercase (`get_all`), and error fields are snake\_case (`error_message`, `error_type`).
+* Wire names are exact and case-sensitive. Most are camelCase (`elementId`, `isAppendMode`), query values are lowercase (`get_all`).
 
 **Responses**
 
@@ -97,8 +97,8 @@ The command executor implements the response, error and timeout rules once. Endp
 
 **Errors**
 
-* Map errors by the **simple class name** at the end of `error.error_type`, not by HTTP status alone. `ElementNotFoundException` and unknown routes both return `500`.
-* Keep HTTP status, `error_type`, `error_message` and `metadata` on the raised error.
+* Map errors by the **simple class name** at the end of `error.errorType`, not by HTTP status alone. `ElementNotFoundException`  return `500`.
+* Keep HTTP status, `errorType`, `errorMessage` and `metadata` on the raised error.
 * Provide one base SDK error, with distinct types for at least: invalid input, element not found, feature not supported, transport/connection failure, and unknown server error (the fallback).
 
 **Timeouts and retries**
@@ -149,14 +149,12 @@ Validate on the client only what the protocol states clearly and what is cheap t
 * [ ] Public API documented; README or changelog updated if behavior changed.
 * [ ] No new runtime dependency without a stated reason.
 
-## Open protocol questions
+## Language & Token Efficiency
 
-Confirm these against the server before relying on them. Remove each entry once resolved.
-
-1. `elements/:element/swipe` requires `percent >= 1.0`. Android UiAutomator normally uses `0.0..1.0` for swipe distance. Until confirmed, do not enforce a range on the client.
-2. `fling` and `pinch_*` do not specify an upper bound for their values or the behavior when `speed` is omitted.
-3. `EventModel` is shown with `eventId`, `timestamp` and `queryTime` only. It is unclear whether other fields exist.
-4. `double_click` accepts `duration` but ignores it. SDKs should not expose it.
+- Prompts may be in any language (including mixed-language). Interpret intent internally in concise English.
+- Always respond, think, and write code comments/commit messages in concise technical English to minimize token usage (only switch language if explicitly requested for user-facing output).
+- Omit greetings, filler, apologies, prompt restatements, and verbose explanations.
+- Never reprint unchanged code; output only diffs, targeted edits, or direct answers.
 
 ## graphify
 
@@ -173,5 +171,4 @@ Rules:
 - **Dirty files are normal:** Do not skip graphify because of dirty `graphify-out/` files unless the task is specifically about stale/incorrect graph output or the user opts out.
 - **Keep graph updated:** After modifying code in an SDK, run `graphify update .` **inside that `<sdk-dir>`** (AST-only, no API cost).
 - **Large diffs are expected:** A committed `graphify-out/graph.json` is rewritten whole on every build. Do not flag large PR diffs to it as churn or suggest skipping rebuilds/hooks.
-
 
