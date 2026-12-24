@@ -49,15 +49,15 @@ fn ping_checks_exact_body_and_records_latest_version() {
 }
 
 #[test]
-fn ping_groups_http_500_and_preserves_error_details() {
+fn ping_maps_errors_by_simple_class_name_and_preserves_details() {
     for (case, status, name) in [
         (0, 400, "InvalidInputException"),
-        (1, 500, "ElementNotFoundException"),
-        (1, 500, "FeatureNotSupportedException"),
+        (4, 500, "ElementNotFoundException"),
+        (5, 500, "FeatureNotSupportedException"),
         (1, 500, "ScreenshotException"),
         (1, 500, "UnrecognizedException"),
-        (1, 500, "InvalidInputException"),
-        (1, 500, "UnknowPathException"),
+        (0, 500, "InvalidInputException"),
+        (2, 500, "UnknowPathException"),
         (2, 404, "UnknowPathException"),
         (3, 404, "UnknownPathException"),
     ] {
@@ -80,6 +80,8 @@ fn ping_groups_http_500_and_preserves_error_details() {
                 | (1, Error::ServerError(_))
                 | (2, Error::UnknownPath(_))
                 | (3, Error::UnknownServer(_))
+                | (4, Error::ElementNotFound(Some(_)))
+                | (5, Error::FeatureNotSupported(_))
         ));
         let details = error.server_error().unwrap();
         assert_eq!(details.status, status);

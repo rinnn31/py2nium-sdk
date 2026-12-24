@@ -9,8 +9,9 @@ mod error;
 mod transport;
 
 pub use driver::{
-    App, AppInfo, Clipboard, ClipboardData, ClipboardDataType, Device, DeviceInfo, Driver, Event,
-    InstallOptions, NetworkType, Rotation, ToastDuration, WifiOptions,
+    App, AppInfo, AttributeValue, By, Clipboard, ClipboardData, ClipboardDataType, Device,
+    DeviceInfo, Driver, Element, ElementAttribute, Event, InstallOptions, NetworkType, Rotation,
+    SelectorMatchType, SelectorRule, SelectorStrategy, ToastDuration, WifiOptions,
 };
 pub use error::{Error, ServerError, TransportError};
 pub use transport::{Command, CommandHandler, HttpHandler, Method, RawResponse};

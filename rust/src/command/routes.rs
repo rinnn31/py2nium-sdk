@@ -25,6 +25,19 @@ pub(crate) const TOAST: Route = Route::new(Method::Post, "/device/toast");
 pub(crate) const NETWORK: Route = Route::new(Method::Post, "/device/network");
 pub(crate) const EVENT_QUERY: Route = Route::new(Method::Post, "/device/event/query");
 pub(crate) const EVENT_WAIT: Route = Route::new(Method::Post, "/device/event/wait");
+pub(crate) const FIND_ONE: Route = Route::new(Method::Post, "/elements/find_element");
+pub(crate) const FIND_ALL: Route = Route::new(Method::Post, "/elements/find_elements");
+pub(crate) const FIND_ONE_SCOPED: Route =
+    Route::new(Method::Post, "/elements/:element/find_element");
+pub(crate) const FIND_ALL_SCOPED: Route =
+    Route::new(Method::Post, "/elements/:element/find_elements");
+pub(crate) const CHILDREN: Route = Route::new(Method::Get, "/elements/:element/children");
+pub(crate) const PARENT: Route = Route::new(Method::Get, "/elements/:element/parent");
+pub(crate) const REFRESH: Route = Route::new(Method::Get, "/elements/:element/refresh");
+pub(crate) const DELETE: Route = Route::new(Method::Get, "/elements/:element/delete");
+pub(crate) const ATTRIBUTE: Route =
+    Route::new(Method::Get, "/elements/:element/attribute/:attribute");
+
 pub(crate) enum Timeout {
     Default,
     AtLeast(Duration),
@@ -54,6 +67,10 @@ impl<T> Request<T> {
             timeout: Timeout::Default,
             decode,
         }
+    }
+
+    pub(crate) fn push_path(&mut self, value: &str) {
+        self.path.push(value.to_owned());
     }
 
     pub(crate) fn push_query(&mut self, key: &'static str, value: impl Into<String>) {

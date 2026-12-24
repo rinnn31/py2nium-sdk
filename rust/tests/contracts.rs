@@ -113,10 +113,20 @@ fn handler_failure_converts_to_sdk_transport_error() {
 #[test]
 fn server_variants_preserve_wire_details_without_classifying_responses() {
     type ServerVariant = fn(ServerError) -> Error;
-    let cases: [(ServerVariant, u16, &str); 4] = [
+    let cases: [(ServerVariant, u16, &str); 6] = [
         (Error::InvalidInput, 400, "InvalidInputException"),
         (Error::UnknownPath, 404, "UnknowPathException"),
-        (Error::ServerError, 500, "ElementNotFoundException"),
+        (
+            |details| Error::ElementNotFound(Some(details)),
+            500,
+            "ElementNotFoundException",
+        ),
+        (
+            Error::FeatureNotSupported,
+            500,
+            "FeatureNotSupportedException",
+        ),
+        (Error::ServerError, 500, "ScreenshotException"),
         (Error::UnknownServer, 404, "UnrecognizedException"),
     ];
     for (variant, status, wire_type) in cases {

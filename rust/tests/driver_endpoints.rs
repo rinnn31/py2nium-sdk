@@ -3,9 +3,9 @@
 use std::{cell::RefCell, collections::VecDeque, time::Duration};
 
 use py2nium_sdk::{
-    AppInfo, ClipboardDataType, Command, CommandHandler, DeviceInfo, Driver, Error, Event,
-    InstallOptions, Method, NetworkType, RawResponse, Rotation, ToastDuration, TransportError,
-    WifiOptions,
+    AppInfo, AttributeValue, By, ClipboardDataType, Command, CommandHandler, DeviceInfo, Driver,
+    ElementAttribute, Error, Event, InstallOptions, Method, NetworkType, RawResponse, Rotation,
+    SelectorMatchType, SelectorRule, SelectorStrategy, ToastDuration, TransportError, WifiOptions,
 };
 use serde_json::{Value, json};
 
@@ -87,6 +87,211 @@ fn data(value: Value) -> Value {
 
 fn no_data() -> Value {
     json!({"success": true})
+}
+
+const FIRST: &str = "29c9d768-a200-4338-8060-4b67773bce37";
+const SECOND: &str = "0d35a2bd-d184-456f-b083-2562c98d39d1";
+const PARENT_ID: &str = "ad2e9493-3e37-4d77-a829-149e70c6ba4f";
+const LOGIN_XPATH: &str = "//*[@text='Login']";
+
+fn locator_body() -> Value {
+    json!({"locator": "xpath", "value": LOGIN_XPATH})
+}
+
+fn one_element(id: &str) -> Value {
+    data(json!([{"elementId": id, "futureField": true}]))
+}
+
+#[test]
+fn root_and_scoped_search_contracts() -> Result<(), Error> {
+    let mut xpath_request = post(
+        "/elements/find_element",
+        json!({"locator": "xpath", "value": LOGIN_XPATH, "timeout": 5, "findInvisibleElement": false}),
+        one_element(FIRST),
+    );
+    xpath_request.timeout = Duration::from_secs(10);
+    let selector_default = json!({"locator": "selector", "value": [
+        {"attribute": "text", "value": "Login", "strategy": "equals"}
+    ]});
+    let mut selector_body = selector_default.clone();
+    selector_body["selectorMatchType"] = json!("match_all");
+    selector_body["timeout"] = json!(5);
+    selector_body["findInvisibleElement"] = json!(false);
+    let mut scoped_search = post(
+        "/elements/29c9d768-a200-4338-8060-4b67773bce37/find_elements",
+        selector_body,
+        data(json!([{"elementId": FIRST}, {"elementId": SECOND}])),
+    );
+    scoped_search.timeout = Duration::from_secs(10);
+    let fake = Fake::new([
+        xpath_request,
+        post("/elements/find_elements", selector_default, data(json!([]))),
+        post(
+            "/elements/29c9d768-a200-4338-8060-4b67773bce37/find_element",
+            locator_body(),
+            one_element(SECOND),
+        ),
+        scoped_search,
+        post("/elements/find_element", locator_body(), data(json!([]))),
+        post(
+            "/elements/29c9d768-a200-4338-8060-4b67773bce37/find_element",
+            locator_body(),
+            data(json!([])),
+        ),
+        post(
+            "/elements/29c9d768-a200-4338-8060-4b67773bce37/find_elements",
+            locator_body(),
+            data(json!([])),
+        ),
+    ]);
+    let driver = fake.driver();
+    let xpath = By::xpath(LOGIN_XPATH);
+    let selector = By::selector([SelectorRule {
+        attribute: ElementAttribute::Text,
+        value: "Login".into(),
+        strategy: SelectorStrategy::Equals,
+    }]);
+    let element = driver.find_element(
+        &xpath
+            .clone()
+            .with_timeout_secs(5)
+            .with_invisible_elements(false),
+    )?;
+    assert_eq!(element.id(), FIRST);
+    assert!(driver.find_elements(&selector)?.is_empty());
+    assert_eq!(element.find_element(&xpath)?.id(), SECOND);
+    let matches = element.find_elements(
+        &selector
+            .with_selector_match_type(SelectorMatchType::MatchAll)
+            .with_timeout_secs(5)
+            .with_invisible_elements(false),
+    )?;
+    assert!(
+        matches
+            .iter()
+            .map(|element| element.id())
+            .eq([FIRST, SECOND])
+    );
+    assert!(matches!(
+        driver.find_element(&xpath),
+        Err(Error::ElementNotFound(None))
+    ));
+    assert!(matches!(
+        element.find_element(&xpath),
+        Err(Error::ElementNotFound(None))
+    ));
+    assert!(element.find_elements(&xpath)?.is_empty());
+    assert!(matches!(
+        driver.find_elements(&xpath.with_timeout_secs(60_001)),
+        Err(Error::InvalidRequest(_))
+    ));
+    fake.finish();
+    Ok(())
+}
+
+#[test]
+fn element_lifecycle_contracts() -> Result<(), Error> {
+    const CHILDREN: &str = "/elements/29c9d768-a200-4338-8060-4b67773bce37/children";
+    const PARENT: &str = "/elements/29c9d768-a200-4338-8060-4b67773bce37/parent";
+    let fake = Fake::new([
+        post("/elements/find_element", locator_body(), one_element(FIRST)),
+        Exchange {
+            query: vec![("query", "get_all")],
+            ..get(CHILDREN, one_element(SECOND))
+        },
+        Exchange {
+            query: vec![("query", "get"), ("index", "0")],
+            ..get(CHILDREN, one_element(SECOND))
+        },
+        Exchange {
+            query: vec![("query", "count")],
+            ..get(CHILDREN, data(json!(3)))
+        },
+        get(PARENT, data(json!(PARENT_ID))),
+        get(PARENT, no_data()),
+        get(
+            "/elements/29c9d768-a200-4338-8060-4b67773bce37/refresh",
+            data(json!(true)),
+        ),
+        get(
+            "/elements/29c9d768-a200-4338-8060-4b67773bce37/attribute/text",
+            data(json!("Login")),
+        ),
+        get(
+            "/elements/29c9d768-a200-4338-8060-4b67773bce37/attribute/index",
+            data(json!(0)),
+        ),
+        get(
+            "/elements/29c9d768-a200-4338-8060-4b67773bce37/attribute/long-clickable",
+            data(json!(false)),
+        ),
+        get(
+            "/elements/29c9d768-a200-4338-8060-4b67773bce37/attribute/resource-id",
+            no_data(),
+        ),
+        get(
+            "/elements/29c9d768-a200-4338-8060-4b67773bce37/delete",
+            no_data(),
+        ),
+    ]);
+    let driver = fake.driver();
+    let node = driver.find_element(&By::xpath(LOGIN_XPATH))?;
+    assert!(node.children()?.iter().map(|child| child.id()).eq([SECOND]));
+    assert_eq!(node.child(0)?.id(), SECOND);
+    assert_eq!(node.child_count()?, 3);
+    assert_eq!(node.get_parent()?.unwrap().id(), PARENT_ID);
+    assert!(node.get_parent()?.is_none());
+    assert!(node.refresh()?);
+    assert_eq!(
+        node.get_attribute(ElementAttribute::Text)?,
+        Some(AttributeValue::String("Login".into()))
+    );
+    assert_eq!(
+        node.get_attribute(ElementAttribute::Index)?,
+        Some(AttributeValue::Integer(0))
+    );
+    assert_eq!(
+        node.get_attribute(ElementAttribute::LongClickable)?,
+        Some(AttributeValue::Boolean(false))
+    );
+    assert_eq!(node.get_attribute(ElementAttribute::ResourceId)?, None);
+    node.delete()?;
+    fake.finish();
+    Ok(())
+}
+
+#[test]
+fn evicted_element_error_preserves_server_details_without_extra_requests() -> Result<(), Error> {
+    let mut evicted = get(
+        "/elements/cached%2Fid%3F/refresh",
+        json!({"success": false, "error": {
+            "errorType": "example.ElementNotFoundException", "errorMessage": "element was evicted",
+            "metadata": {"elementId": "cached/id?"}
+        }}),
+    );
+    evicted.response.status = 500;
+    let fake = Fake::new([
+        post(
+            "/elements/find_element",
+            locator_body(),
+            one_element("cached/id?"),
+        ),
+        evicted,
+    ]);
+    let driver = fake.driver();
+    let node = driver.find_element(&By::xpath(LOGIN_XPATH))?;
+    let error = node.refresh().unwrap_err();
+    assert!(matches!(error, Error::ElementNotFound(Some(_))));
+    let details = error.server_error().unwrap();
+    assert_eq!(details.status, 500);
+    assert_eq!(details.error_type, "example.ElementNotFoundException");
+    assert_eq!(details.message, "element was evicted");
+    assert_eq!(
+        details.metadata.as_ref().unwrap()["elementId"],
+        "cached/id?"
+    );
+    fake.finish();
+    Ok(())
 }
 
 #[test]
@@ -433,8 +638,8 @@ fn clipboard_contracts_and_unsupported_clear() {
             .unwrap()
     );
     clipboard.clear().unwrap();
-    let Error::ServerError(details) = clipboard.clear().unwrap_err() else {
-        panic!("expected HTTP 500 server error");
+    let Error::FeatureNotSupported(details) = clipboard.clear().unwrap_err() else {
+        panic!("expected feature-not-supported error");
     };
     assert_eq!(details.status, 500);
     assert_eq!(details.error_type, "FeatureNotSupportedException");

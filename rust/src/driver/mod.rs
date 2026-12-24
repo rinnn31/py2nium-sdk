@@ -5,13 +5,18 @@ use crate::{CommandHandler, Error, HttpHandler, command::Executor};
 mod app;
 mod clipboard;
 mod device;
+mod element;
 mod events;
+mod locator;
 mod network;
 
 pub use app::{App, AppInfo, InstallOptions};
 pub use clipboard::{Clipboard, ClipboardData, ClipboardDataType};
 pub use device::{Device, DeviceInfo, Rotation, ToastDuration};
+pub use element::{AttributeValue, Element, ElementAttribute};
 pub use events::Event;
+pub(crate) use locator::Locator;
+pub use locator::{By, SelectorMatchType, SelectorRule, SelectorStrategy};
 pub use network::{NetworkType, WifiOptions};
 
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(30);
