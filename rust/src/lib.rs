@@ -1,10 +1,13 @@
-//! Synchronous contracts for the Py2nium SDK.
+//! Synchronous client for the Py2nium HTTP API.
 //!
-//! This foundation exposes commands, raw responses, custom handlers, and typed
-//! errors. It does not yet provide a driver, endpoints, or an HTTP handler.
+//! [`Driver::new`] connects to the loopback server by default. Use
+//! [`Driver::with_handler`] to send commands through a caller-owned handler.
 
+mod command;
+mod driver;
 mod error;
 mod transport;
 
+pub use driver::Driver;
 pub use error::{Error, ServerError, TransportError};
-pub use transport::{Command, CommandHandler, Method, RawResponse};
+pub use transport::{Command, CommandHandler, HttpHandler, Method, RawResponse};

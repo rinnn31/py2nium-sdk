@@ -40,6 +40,14 @@ pub enum Error {
     /// Command delivery or response receipt failed.
     #[error(transparent)]
     Transport(#[from] TransportError),
+    /// A complete response did not follow the expected wire format.
+    #[error("invalid response (HTTP {status}): {reason}")]
+    InvalidResponse {
+        /// Numeric HTTP status.
+        status: u16,
+        /// Format diagnostic that does not include response contents.
+        reason: &'static str,
+    },
     /// Input rejected by the server.
     #[error("invalid input: {0}")]
     InvalidInput(ServerError),
@@ -70,7 +78,7 @@ impl Error {
             | Self::UnknownPath(details)
             | Self::Screenshot(details)
             | Self::UnknownServer(details) => Some(details),
-            Self::InvalidRequest(_) | Self::Transport(_) => None,
+            Self::InvalidRequest(_) | Self::Transport(_) | Self::InvalidResponse { .. } => None,
         }
     }
 }

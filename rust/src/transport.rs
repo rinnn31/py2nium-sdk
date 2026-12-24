@@ -2,6 +2,10 @@ use std::time::Duration;
 
 use crate::TransportError;
 
+mod http;
+
+pub use http::HttpHandler;
+
 /// Request methods used by the Py2nium protocol.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
