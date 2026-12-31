@@ -18,7 +18,7 @@ pub struct ServerError {
     pub status: u16,
     /// Exact `errorType` reported by the server, including any qualification.
     pub error_type: String,
-    /// Exact `errorMessage` reported by the server.
+    /// Exact `errorMessage` reported by the server, or empty if omitted.
     pub message: String,
     /// Optional `metadata` object, retaining arbitrary JSON values.
     pub metadata: Option<Map<String, Value>>,

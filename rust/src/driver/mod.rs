@@ -3,6 +3,7 @@ use std::time::Duration;
 use crate::{CommandHandler, Error, HttpHandler, command::Executor};
 
 mod app;
+mod capture;
 mod clipboard;
 mod device;
 mod element;
@@ -12,6 +13,10 @@ mod locator;
 mod network;
 
 pub use app::{App, AppInfo, InstallOptions};
+pub use capture::{
+    Capture, CaptureOptions, CvOperation, ImageFormat, ImageMatch, MatchBounds, MatchMode,
+    MatchOptions, Template, TemplateList,
+};
 pub use clipboard::{Clipboard, ClipboardData, ClipboardDataType};
 pub use device::{Device, DeviceInfo, Rotation, ToastDuration};
 pub use element::{
@@ -19,7 +24,6 @@ pub use element::{
 };
 pub use events::Event;
 pub use gestures::{GestureStep, Gestures, SwipeOptions};
-pub(crate) use locator::Locator;
 pub use locator::{By, SelectorMatchType, SelectorRule, SelectorStrategy};
 pub use network::{NetworkType, WifiOptions};
 
@@ -79,6 +83,11 @@ impl<'a> Driver<'a> {
         App(&self.executor)
     }
 
+    /// Returns the screenshot and image matching operations group.
+    pub fn capture(&self) -> Capture<'_, 'a> {
+        Capture(&self.executor)
+    }
+
     /// Returns the device operations group, including accessibility events.
     pub fn device(&self) -> Device<'_, 'a> {
         Device(&self.executor)
@@ -87,6 +96,11 @@ impl<'a> Driver<'a> {
     /// Returns the clipboard operations group.
     pub fn clipboard(&self) -> Clipboard<'_, 'a> {
         Clipboard(&self.executor)
+    }
+
+    /// Returns the coordinate gesture operations group.
+    pub fn gestures(&self) -> Gestures<'_, 'a> {
+        Gestures(&self.executor)
     }
 
     /// Checks server health. Returns `true` only for a successful HTTP response

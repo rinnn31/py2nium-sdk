@@ -26,7 +26,7 @@ pub struct AppInfo {
 }
 
 /// Optional installation flags; unset flags use server defaults.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct InstallOptions {
     /// Reinstall an already installed package.
     pub reinstall: Option<bool>,
@@ -58,7 +58,10 @@ impl App<'_, '_> {
 
     /// Installs an APK or XAPK from a path on the Android device, not the SDK host.
     pub fn install(&self, apk_path: &str, options: InstallOptions) -> Result<(), Error> {
-        if !apk_path.ends_with(".apk") && !apk_path.ends_with(".xapk") {
+        let valid_ext = apk_path.rsplit_once('.').is_some_and(|(_, ext)| {
+            ext.eq_ignore_ascii_case("apk") || ext.eq_ignore_ascii_case("xapk")
+        });
+        if !valid_ext {
             return Err(Error::InvalidRequest(
                 "apk_path must end in .apk or .xapk".into(),
             ));

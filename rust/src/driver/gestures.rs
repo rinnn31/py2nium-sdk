@@ -1,11 +1,9 @@
 use std::time::Duration;
 
-use crate::{Driver, Error, command::Executor};
+use crate::{Error, command::Executor};
 
-/// Coordinate-based actions on the Android device.
-pub struct Gestures<'driver, 'handler> {
-    executor: &'driver Executor<'handler>,
-}
+/// Coordinate-based gesture operations on the Android device, obtained from [`crate::Driver::gestures`].
+pub struct Gestures<'driver, 'handler>(pub(super) &'driver Executor<'handler>);
 
 /// Optional settings for a coordinate swipe. Unset fields use server defaults.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -22,22 +20,31 @@ pub struct SwipeOptions {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GestureStep {
     /// Press at the given coordinates.
-    TouchDown { x: i32, y: i32 },
+    TouchDown {
+        /// Screen X coordinate.
+        x: i32,
+        /// Screen Y coordinate.
+        y: i32,
+    },
     /// Move to the given coordinates.
-    TouchMove { x: i32, y: i32 },
+    TouchMove {
+        /// Screen X coordinate.
+        x: i32,
+        /// Screen Y coordinate.
+        y: i32,
+    },
     /// Release at the given coordinates.
-    TouchUp { x: i32, y: i32 },
+    TouchUp {
+        /// Screen X coordinate.
+        x: i32,
+        /// Screen Y coordinate.
+        y: i32,
+    },
     /// Wait for a nonnegative number of milliseconds.
-    Wait { duration_ms: i32 },
-}
-
-impl<'handler> Driver<'handler> {
-    /// Returns the coordinate gesture group.
-    pub fn gestures(&self) -> Gestures<'_, 'handler> {
-        Gestures {
-            executor: &self.executor,
-        }
-    }
+    Wait {
+        /// Wait duration in milliseconds.
+        duration_ms: i32,
+    },
 }
 
 impl Gestures<'_, '_> {
@@ -51,15 +58,14 @@ impl Gestures<'_, '_> {
         display_id: Option<i32>,
     ) -> Result<(), Error> {
         let duration = click_duration(duration_ms)?;
-        self.executor
+        self.0
             .execute(endpoint::click(x, y, duration_ms, display_id, duration))
     }
 
     /// Taps twice at the given coordinates, 300 milliseconds apart.
     /// Omit the display ID to target the topmost window's display.
     pub fn double_click(&self, x: i32, y: i32, display_id: Option<i32>) -> Result<(), Error> {
-        self.executor
-            .execute(endpoint::double_click(x, y, display_id))
+        self.0.execute(endpoint::double_click(x, y, display_id))
     }
 
     /// Swipes or drags between two screen points.
@@ -79,8 +85,7 @@ impl Gestures<'_, '_> {
                 let dy = f64::from(end.1) - f64::from(start.1);
                 Duration::from_secs_f64(dx.hypot(dy) / f64::from(speed))
             });
-        self.executor
-            .execute(endpoint::swipe(start, end, options, travel))
+        self.0.execute(endpoint::swipe(start, end, options, travel))
     }
 
     /// Executes touch and wait steps in order in one command.
@@ -94,7 +99,7 @@ impl Gestures<'_, '_> {
                 total_wait = total_wait.saturating_add(Duration::from_millis(millis));
             }
         }
-        self.executor.execute(endpoint::perform(steps, total_wait))
+        self.0.execute(endpoint::perform(steps, total_wait))
     }
 }
 

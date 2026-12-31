@@ -40,7 +40,7 @@ pub struct SelectorRule {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Locator {
+pub(super) enum Locator {
     XPath(String),
     Selector(Vec<SelectorRule>, Option<SelectorMatchType>),
 }
@@ -48,9 +48,9 @@ pub(crate) enum Locator {
 /// An XPath or selector locator with optional search settings.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct By {
-    pub(crate) locator: Locator,
-    pub(crate) timeout_secs: Option<u32>,
-    pub(crate) find_invisible_element: Option<bool>,
+    pub(super) locator: Locator,
+    pub(super) timeout_secs: Option<u32>,
+    pub(super) find_invisible_element: Option<bool>,
 }
 
 impl By {

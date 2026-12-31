@@ -127,7 +127,8 @@ struct Envelope {
 #[serde(rename_all = "camelCase")]
 struct WireError {
     error_type: String,
-    error_message: String,
+    #[serde(default)]
+    error_message: Option<String>,
     metadata: Option<Map<String, Value>>,
 }
 
@@ -175,7 +176,7 @@ fn classify_error(status: u16, error: WireError) -> Error {
     let details = ServerError {
         status,
         error_type: error.error_type,
-        message: error.error_message,
+        message: error.error_message.unwrap_or_default(),
         metadata: error.metadata,
     };
     match details.error_type.rsplit('.').next().unwrap_or_default() {

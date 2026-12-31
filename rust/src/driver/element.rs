@@ -10,24 +10,43 @@ use super::gestures::{click_duration, validate_speed};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ElementAttribute {
+    /// Node index (`index`).
     Index,
+    /// Class name (`class`).
     Class,
+    /// Package name (`package`).
     Package,
+    /// View resource ID (`resource-id`).
     ResourceId,
+    /// Node text (`text`).
     Text,
+    /// Hint text (`hint`).
     Hint,
+    /// Content description (`content-desc`).
     ContentDesc,
+    /// Bounds formatted as `[left,top][right,bottom]` (`bounds`).
     Bounds,
+    /// Whether the node is checkable (`checkable`).
     Checkable,
+    /// Whether the node is checked (`checked`).
     Checked,
+    /// Whether the node is clickable (`clickable`).
     Clickable,
+    /// Whether the node is enabled (`enabled`).
     Enabled,
+    /// Whether the node is focusable (`focusable`).
     Focusable,
+    /// Whether the node is focused (`focused`).
     Focused,
+    /// Whether the node is long-clickable (`long-clickable`).
     LongClickable,
+    /// Whether the node is a password field (`password`).
     Password,
+    /// Whether the node is scrollable (`scrollable`).
     Scrollable,
+    /// Whether the node is selected (`selected`).
     Selected,
+    /// Whether the node is visible to the user (`displayed`).
     Displayed,
 }
 
@@ -73,9 +92,13 @@ pub enum AttributeValue {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "UPPERCASE")]
 pub enum Direction {
+    /// Left.
     Left,
+    /// Right.
     Right,
+    /// Up.
     Up,
+    /// Down.
     Down,
 }
 
@@ -85,15 +108,23 @@ pub enum DragDestination<'a> {
     /// The ID of a destination element on the same server.
     Element(&'a str),
     /// An absolute screen point.
-    Coordinates { x: i32, y: i32 },
+    Coordinates {
+        /// Destination X coordinate.
+        x: i32,
+        /// Destination Y coordinate.
+        y: i32,
+    },
 }
 
 /// A supported argument value for an Android accessibility node action.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(untagged)]
 pub enum NodeActionArg {
+    /// String argument (`CharSequence`).
     String(String),
-    Integer(i64),
+    /// 32-bit integer argument (`int`).
+    Integer(i32),
+    /// Boolean argument (`boolean`).
     Boolean(bool),
 }
 
@@ -328,14 +359,11 @@ mod endpoint {
         Error, RawResponse,
         command::{
             decode_envelope, decode_required, decode_void,
-            routes::{
-                self, ATTRIBUTE, CHILDREN, DELETE, FIND_ALL, FIND_ALL_SCOPED, FIND_ONE,
-                FIND_ONE_SCOPED, PARENT, REFRESH, Request, Route, Timeout, with_optional,
-            },
+            routes::{self, Request, Route, Timeout, with_optional},
         },
         driver::{
-            Locator,
             gestures::{DOUBLE_CLICK_TIME, with_margin},
+            locator::Locator,
         },
     };
     use serde::Deserialize;
@@ -349,20 +377,32 @@ mod endpoint {
     }
 
     pub(super) fn find_one(scope: Option<&str>, by: &By) -> Request<Option<ElementModel>> {
-        search(scope, by, FIND_ONE, FIND_ONE_SCOPED, |response| {
-            let mut found: Vec<ElementModel> = decode_required(response)?;
-            if found.len() > 1 {
-                return Err(Error::InvalidResponse {
-                    status: response.status,
-                    reason: "single-element search returned more than one element",
-                });
-            }
-            Ok(found.pop())
-        })
+        search(
+            scope,
+            by,
+            routes::FIND_ONE,
+            routes::FIND_ONE_SCOPED,
+            |response| {
+                let mut found: Vec<ElementModel> = decode_required(response)?;
+                if found.len() > 1 {
+                    return Err(Error::InvalidResponse {
+                        status: response.status,
+                        reason: "single-element search returned more than one element",
+                    });
+                }
+                Ok(found.pop())
+            },
+        )
     }
 
     pub(super) fn find_all(scope: Option<&str>, by: &By) -> Request<Vec<ElementModel>> {
-        search(scope, by, FIND_ALL, FIND_ALL_SCOPED, decode_required)
+        search(
+            scope,
+            by,
+            routes::FIND_ALL,
+            routes::FIND_ALL_SCOPED,
+            decode_required,
+        )
     }
 
     fn search<T>(
@@ -433,7 +473,7 @@ mod endpoint {
         query: ChildrenQuery,
         decode: fn(&RawResponse) -> Result<T, Error>,
     ) -> Request<T> {
-        let mut request = element_request(CHILDREN, id, decode);
+        let mut request = element_request(routes::CHILDREN, id, decode);
         let mode = match query {
             ChildrenQuery::All => "get_all",
             ChildrenQuery::At(_) => "get",
@@ -447,22 +487,22 @@ mod endpoint {
     }
 
     pub(super) fn parent(id: &str) -> Request<Option<String>> {
-        element_request(PARENT, id, decode_envelope)
+        element_request(routes::PARENT, id, decode_envelope)
     }
 
     pub(super) fn refresh(id: &str) -> Request<bool> {
-        element_request(REFRESH, id, decode_required)
+        element_request(routes::REFRESH, id, decode_required)
     }
 
     pub(super) fn delete(id: &str) -> Request<()> {
-        element_request(DELETE, id, decode_void)
+        element_request(routes::DELETE, id, decode_void)
     }
 
     pub(super) fn attribute(
         id: &str,
         attribute: ElementAttribute,
     ) -> Request<Option<AttributeValue>> {
-        let mut request = element_request(ATTRIBUTE, id, decode_envelope);
+        let mut request = element_request(routes::ATTRIBUTE, id, decode_envelope);
         request.push_path(attribute.as_str());
         request
     }

@@ -1,5 +1,7 @@
 //! Contract tests for the typed driver API using a fake command handler.
 
+#[path = "driver_endpoints/capture.rs"]
+mod capture;
 #[path = "driver_endpoints/interactions.rs"]
 mod interactions;
 
@@ -345,6 +347,14 @@ fn application_contracts_and_install_timeout() {
                 no_data(),
             )
         },
+        Exchange {
+            timeout: Duration::from_secs(120),
+            ..post(
+                "/app/install",
+                json!({"apkPath": "/sdcard/App.APK"}),
+                no_data(),
+            )
+        },
     ]);
     let driver = fake.driver();
     let app = driver.app();
@@ -386,6 +396,8 @@ fn application_contracts_and_install_timeout() {
     )
     .unwrap();
     app.install("/sdcard/app.xapk", InstallOptions::default())
+        .unwrap();
+    app.install("/sdcard/App.APK", InstallOptions::default())
         .unwrap();
     fake.finish();
 }
@@ -693,5 +705,26 @@ fn missing_required_data_is_not_an_empty_result() {
         fake.driver().app().packages(),
         Err(Error::InvalidResponse { status: 200, .. })
     ));
+    fake.finish();
+}
+
+#[test]
+fn sensitive_debug_output_is_redacted() {
+    let wifi = WifiOptions {
+        ssid: Some("OfficeWiFi"),
+        password: Some("super-secret-pass"),
+    };
+    let wifi_debug = format!("{wifi:?}");
+    assert!(wifi_debug.contains("OfficeWiFi"));
+    assert!(!wifi_debug.contains("super-secret-pass"));
+
+    let fake = Fake::new([get(
+        "/device/clipboard/get",
+        data(json!({"dataType": "PLAIN_TEXT", "data": "secret-clip-text"})),
+    )]);
+    let clip = fake.driver().clipboard().get().unwrap().unwrap();
+    let clip_debug = format!("{clip:?}");
+    assert!(clip_debug.contains("PlainText"));
+    assert!(!clip_debug.contains("secret-clip-text"));
     fake.finish();
 }

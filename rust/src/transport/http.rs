@@ -1,4 +1,4 @@
-use std::{io, io::Read, net::Ipv6Addr};
+use std::{fmt, io, io::Read, net::Ipv6Addr};
 
 use ureq::{Agent, http::Request, http::uri::Authority};
 
@@ -12,6 +12,14 @@ use crate::{Error, TransportError};
 pub struct HttpHandler {
     agent: Agent,
     base_url: String,
+}
+
+impl fmt::Debug for HttpHandler {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("HttpHandler")
+            .field("base_url", &self.base_url)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Default for HttpHandler {

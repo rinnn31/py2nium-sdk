@@ -2,17 +2,12 @@ use std::{cell::RefCell, time::Duration};
 
 use serde::Serialize;
 
-use super::{Executor, MAX_BODY, Route, serialize_body};
+use super::{
+    Executor, MAX_BODY, Route,
+    routes::{APP_INSTALL as INSTALL, APP_PACKAGES as PACKAGES},
+    serialize_body,
+};
 use crate::{Command, CommandHandler, Error, Method, RawResponse, TransportError};
-
-const PACKAGES: Route = Route {
-    method: Method::Get,
-    template: "/app/packages",
-};
-const INSTALL: Route = Route {
-    method: Method::Post,
-    template: "/app/install",
-};
 
 struct Fake {
     commands: RefCell<Vec<Command>>,

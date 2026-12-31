@@ -111,3 +111,19 @@ fn ping_rejects_unsuccessful_non_envelopes_and_propagates_transport_failure() {
         matches!(Driver::with_handler(&fake, TIMEOUT).ping(), Err(Error::Transport(error)) if error.0.kind() == io::ErrorKind::TimedOut)
     );
 }
+
+#[test]
+fn server_error_without_error_message_defaults_to_empty_string() {
+    for body in [
+        br#"{"success":false,"error":{"errorType":"NullPointerException"}}"#.as_slice(),
+        br#"{"success":false,"error":{"errorType":"NullPointerException","errorMessage":null}}"#,
+    ] {
+        let fake = Fake(Cell::new(Some(Ok(response(500, body)))));
+        let error = Driver::with_handler(&fake, TIMEOUT).ping().unwrap_err();
+        assert!(matches!(error, Error::ServerError(_)));
+        let details = error.server_error().unwrap();
+        assert_eq!(details.status, 500);
+        assert_eq!(details.error_type, "NullPointerException");
+        assert_eq!(details.message, "");
+    }
+}

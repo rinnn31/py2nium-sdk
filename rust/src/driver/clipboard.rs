@@ -1,3 +1,5 @@
+use std::fmt;
+
 use serde::{Deserialize, Serialize};
 
 use crate::{Error, command::Executor};
@@ -23,6 +25,15 @@ pub struct ClipboardData {
     pub data_type: ClipboardDataType,
     /// Item content.
     pub data: String,
+}
+
+impl fmt::Debug for ClipboardData {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ClipboardData")
+            .field("data_type", &self.data_type)
+            .field("data", &"<redacted>")
+            .finish()
+    }
 }
 
 impl Clipboard<'_, '_> {

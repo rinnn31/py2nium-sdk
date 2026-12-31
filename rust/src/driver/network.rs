@@ -1,3 +1,5 @@
+use std::fmt;
+
 use serde::Serialize;
 
 use crate::Error;
@@ -17,12 +19,21 @@ pub enum NetworkType {
 }
 
 /// Optional connection settings for enabling Wi-Fi.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub struct WifiOptions<'a> {
     /// SSID to connect to when enabling Wi-Fi.
     pub ssid: Option<&'a str>,
     /// Password used with the SSID.
     pub password: Option<&'a str>,
+}
+
+impl fmt::Debug for WifiOptions<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("WifiOptions")
+            .field("ssid", &self.ssid)
+            .field("password", &self.password.map(|_| "<redacted>"))
+            .finish()
+    }
 }
 
 impl Device<'_, '_> {
