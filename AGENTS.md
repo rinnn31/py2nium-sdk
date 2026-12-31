@@ -151,7 +151,6 @@ Validate on the client only what the protocol states clearly and what is cheap t
 
 ## Language & Token Efficiency
 
-- Prompts may be in any language (including mixed-language). Interpret intent internally in concise English.
 - Always respond, think, and write code comments/commit messages in concise technical English to minimize token usage (only switch language if explicitly requested for user-facing output).
 - Omit greetings, filler, apologies, prompt restatements, and verbose explanations.
 - Never reprint unchanged code; output only diffs, targeted edits, or direct answers.
