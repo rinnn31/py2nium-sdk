@@ -179,11 +179,11 @@ fn root_and_scoped_search_contracts() -> Result<(), Error> {
     );
     assert!(matches!(
         driver.find_element(&xpath),
-        Err(Error::ElementNotFound(None))
+        Err(Error::ElementNotFound)
     ));
     assert!(matches!(
         element.find_element(&xpath),
-        Err(Error::ElementNotFound(None))
+        Err(Error::ElementNotFound)
     ));
     assert!(element.find_elements(&xpath)?.is_empty());
     assert!(matches!(
@@ -286,7 +286,7 @@ fn evicted_element_error_preserves_server_details_without_extra_requests() -> Re
     let driver = fake.driver();
     let node = driver.find_element(&By::xpath(LOGIN_XPATH))?;
     let error = node.refresh().unwrap_err();
-    assert!(matches!(error, Error::ElementNotFound(Some(_))));
+    assert!(matches!(error, Error::ServerError(_)));
     let details = error.server_error().unwrap();
     assert_eq!(details.status, 500);
     assert_eq!(details.error_type, "example.ElementNotFoundException");
@@ -653,8 +653,8 @@ fn clipboard_contracts_and_unsupported_clear() {
             .unwrap()
     );
     clipboard.clear().unwrap();
-    let Error::FeatureNotSupported(details) = clipboard.clear().unwrap_err() else {
-        panic!("expected feature-not-supported error");
+    let Error::ServerError(details) = clipboard.clear().unwrap_err() else {
+        panic!("expected HTTP 500 server error");
     };
     assert_eq!(details.status, 500);
     assert_eq!(details.error_type, "FeatureNotSupportedException");

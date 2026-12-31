@@ -266,7 +266,7 @@ fn failed_mutations_are_not_retried() -> Result<(), Error> {
     let element = driver.find_element(&By::xpath(LOGIN_XPATH))?;
     assert!(matches!(
         element.click(None, None, None),
-        Err(Error::ElementNotFound(Some(_)))
+        Err(Error::ServerError(_))
     ));
     fake.finish();
     Ok(())

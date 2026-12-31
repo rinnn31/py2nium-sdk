@@ -182,8 +182,6 @@ fn classify_error(status: u16, error: WireError) -> Error {
     match details.error_type.rsplit('.').next().unwrap_or_default() {
         "InvalidInputException" => Error::InvalidInput(details),
         "UnknowPathException" => Error::UnknownPath(details),
-        "ElementNotFoundException" => Error::ElementNotFound(Some(details)),
-        "FeatureNotSupportedException" => Error::FeatureNotSupported(details),
         _ if status == 500 => Error::ServerError(details),
         _ => Error::UnknownServer(details),
     }

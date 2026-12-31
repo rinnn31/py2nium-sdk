@@ -335,7 +335,7 @@ fn find_one<'driver, 'handler>(
     executor
         .execute(endpoint::find_one(scope, by))?
         .map(|found| Element::new(executor, found.id))
-        .ok_or(Error::ElementNotFound(None))
+        .ok_or(Error::ElementNotFound)
 }
 
 fn find_all<'driver, 'handler>(

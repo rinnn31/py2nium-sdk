@@ -54,15 +54,10 @@ pub enum Error {
     /// The server rejected an unknown path (`UnknowPathException` on the wire).
     #[error("unknown path: {0}")]
     UnknownPath(ServerError),
-    /// A single-element search found no match, or the server could not find
-    /// an element (for example, because its ID was evicted from the cache).
-    /// Server details are absent for an empty successful search response.
+    /// A single-element search succeeded with an empty match list.
     #[error("element not found")]
-    ElementNotFound(Option<ServerError>),
-    /// The server does not support the requested feature.
-    #[error("feature not supported: {0}")]
-    FeatureNotSupported(ServerError),
-    /// The server returned an otherwise unclassified HTTP 500 error envelope.
+    ElementNotFound,
+    /// The server returned an HTTP 500 error envelope.
     #[error("{0}")]
     ServerError(ServerError),
     /// An unrecognized server error outside HTTP 500.
@@ -74,13 +69,14 @@ impl Error {
     /// Returns the original response details for any server error variant.
     pub fn server_error(&self) -> Option<&ServerError> {
         match self {
-            Self::ElementNotFound(details) => details.as_ref(),
             Self::InvalidInput(details)
             | Self::UnknownPath(details)
-            | Self::FeatureNotSupported(details)
             | Self::ServerError(details)
             | Self::UnknownServer(details) => Some(details),
-            Self::InvalidRequest(_) | Self::Transport(_) | Self::InvalidResponse { .. } => None,
+            Self::InvalidRequest(_)
+            | Self::Transport(_)
+            | Self::InvalidResponse { .. }
+            | Self::ElementNotFound => None,
         }
     }
 }
