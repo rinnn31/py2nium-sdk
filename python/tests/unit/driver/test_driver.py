@@ -116,6 +116,9 @@ def test_dump_view_hierarchy(driver: Py2niumDriver, handler: FakeHandler) -> Non
         lambda d: d.execute_shell(""),
         lambda d: d.show_toast(""),
         lambda d: d.set_rotation(45),
+        lambda d: d.long_click(1, 2, duration_ms=-1),
+        lambda d: d.swipe(1, 2, 3, 4, speed=-1),
+        lambda d: d.drag(1, 2, 3, 4, speed=-1),
     ],
 )
 def test_invalid_arguments_send_nothing(
@@ -125,3 +128,26 @@ def test_invalid_arguments_send_nothing(
         call(driver)
 
     assert handler.commands == []
+
+
+def test_gesture_builder_and_api_version_exposed_on_driver(
+    driver: Py2niumDriver, handler: FakeHandler
+) -> None:
+    assert driver.api_version == "1.0"
+    driver.gesture().touch_down(1, 2).wait(200).touch_up(1, 2).perform()
+
+    assert handler.commands[-1].path == "/gestures/perform"
+    assert handler.commands[-1].timeout_s == pytest.approx(5.2)
+
+
+def test_long_click_sets_transport_timeout(
+    driver: Py2niumDriver, handler: FakeHandler
+) -> None:
+    driver.long_click(1, 2, duration_ms=1500)
+
+    assert handler.commands[-1].timeout_s == pytest.approx(6.5)
+
+
+def test_rejects_timeout_with_custom_handler(handler: FakeHandler) -> None:
+    with pytest.raises(ValueError):
+        Py2niumDriver(handler=handler, timeout_s=10.0)

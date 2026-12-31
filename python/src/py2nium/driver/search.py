@@ -58,8 +58,9 @@ class SearchContext(ABC):
 
     def _search(self, by: By, *, first: bool) -> list[AndroidElement]:
         route, params = self._search_target(first)
+        timeout_s = None if by.timeout_s is None else by.timeout_s + 5.0
         data = self._executor.execute_command(
-            route.get_path(*params), route.method, by.to_json()
+            route.get_path(*params), route.method, by.to_json(), timeout_s=timeout_s
         )
         return self._to_elements(data)
 

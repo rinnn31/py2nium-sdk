@@ -101,3 +101,10 @@ def test_clear(clipboard: ClipboardManager, handler: FakeHandler) -> None:
     clipboard.clear()
 
     assert handler.last == ("POST", "/device/clipboard/clear", None)
+
+
+def test_clipboard_content_repr_redacts_data() -> None:
+    item = ClipboardContent(ClipboardDataType.PLAIN_TEXT, "top-secret-token")
+
+    assert "top-secret-token" not in repr(item)
+    assert item.data == "top-secret-token"

@@ -39,11 +39,11 @@ class TransportError(Py2niumError):
 
 
 class InvalidInputError(Py2niumError):
-    """The server rejected a request with HTTP 400."""
+    """The server rejected invalid input (`InvalidInputException` or HTTP 400)."""
 
 
 class PathNotFoundError(Py2niumError):
-    """The server reported HTTP 404 for the requested path."""
+    """The server reported an unknown path (`UnknowPathException` or HTTP 404)."""
 
 
 class ServerError(Py2niumError):

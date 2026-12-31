@@ -1,6 +1,7 @@
 import re
 from collections.abc import Mapping
 from enum import StrEnum
+from math import isfinite
 
 from py2nium.command import routes
 from py2nium.common.android import Direction, NodeAction, Rect
@@ -53,10 +54,16 @@ class AndroidElement(SearchContext):
         return route, (self._element_id,)
 
     def _execute(
-        self, route: routes.Route, *params: str, data: object = None
+        self,
+        route: routes.Route,
+        *params: str,
+        data: object = None,
+        timeout_s: float | None = None,
     ) -> object:
         path = route.get_path(self._element_id, *params)
-        return self._executor.execute_command(path, route.method, data)
+        return self._executor.execute_command(
+            path, route.method, data, timeout_s=timeout_s
+        )
 
     def get_attribute(self, name: str) -> str | int | bool | None:
         """Read a named attribute from the currently cached Android element.
@@ -120,7 +127,7 @@ class AndroidElement(SearchContext):
             routes.ELEMENT_CHILDREN, data={"query": "get", "index": index}
         )
         children = self._to_elements(data)
-        if not children:
+        if len(children) != 1:
             raise ProtocolError("expected one child element")
         return children[0]
 
@@ -147,7 +154,7 @@ class AndroidElement(SearchContext):
             Py2niumError: The request failed or returned an invalid count.
         """
         count = self._execute(routes.ELEMENT_CHILDREN, data={"query": "count"})
-        if not isinstance(count, int):
+        if not isinstance(count, int) or isinstance(count, bool):
             raise ProtocolError("expected a child count")
         return count
 
@@ -203,12 +210,17 @@ class AndroidElement(SearchContext):
             None.
 
         Raises:
+            ValueError: duration_ms is negative.
             Py2niumError: The tap or long-press request failed.
         """
         data = {"xOffset": x_offset, "yOffset": y_offset}
+        timeout_s: float | None = None
         if duration_ms is not None:
+            if duration_ms < 0:
+                raise ValueError("duration_ms must be non-negative")
             data["duration"] = duration_ms
-        self._execute(routes.ELEMENT_CLICK, data=data)
+            timeout_s = duration_ms / 1000 + 5.0
+        self._execute(routes.ELEMENT_CLICK, data=data, timeout_s=timeout_s)
 
     def double_click(self, *, x_offset: int = 0, y_offset: int = 0) -> None:
         """Double-tap this element. The server clamps the point to its bounds.
@@ -256,6 +268,7 @@ class AndroidElement(SearchContext):
             None.
 
         Raises:
+            ValueError: speed is negative.
             Py2niumError: The drag request failed.
         """
         data: dict[str, object]
@@ -272,15 +285,18 @@ class AndroidElement(SearchContext):
 
         Args:
             direction: Direction of the swipe.
-            percent: Swipe distance as a ratio, passed to the server unchanged.
+            percent: Swipe distance ratio (at least 1.0).
             speed: Movement speed in pixels per second, or None to omit it.
 
         Returns:
             None.
 
         Raises:
+            ValueError: percent is less than 1.0 or not finite, or speed is negative.
             Py2niumError: The swipe request failed or the server rejected an argument.
         """
+        if not isfinite(percent) or percent < 1.0:
+            raise ValueError("percent must be finite and at least 1.0")
         data = {"direction": direction, "percent": percent}
         self._execute(routes.ELEMENT_SWIPE, data=_with_speed(data, speed))
 
@@ -295,10 +311,11 @@ class AndroidElement(SearchContext):
             True if the server reports more content to scroll; otherwise False.
 
         Raises:
+            ValueError: speed is negative.
             Py2niumError: The fling request failed.
         """
         data = _with_speed({"direction": direction}, speed)
-        return self._execute(routes.ELEMENT_FLING, data=data) is True
+        return self._execute(routes.ELEMENT_FLING, data=data, timeout_s=10.0) is True
 
     def pinch_open(self, percent: float, *, speed: int | None = None) -> None:
         """Perform an outward two-finger pinch on this element.
@@ -311,8 +328,11 @@ class AndroidElement(SearchContext):
             None.
 
         Raises:
+            ValueError: percent is negative or not finite, or speed is negative.
             Py2niumError: The pinch request failed or the server rejected an argument.
         """
+        if not isfinite(percent) or percent < 0:
+            raise ValueError("percent must be finite and non-negative")
         data = _with_speed({"percent": percent}, speed)
         self._execute(routes.ELEMENT_PINCH_OPEN, data=data)
 
@@ -327,8 +347,11 @@ class AndroidElement(SearchContext):
             None.
 
         Raises:
+            ValueError: percent is negative or not finite, or speed is negative.
             Py2niumError: The pinch request failed or the server rejected an argument.
         """
+        if not isfinite(percent) or percent < 0:
+            raise ValueError("percent must be finite and non-negative")
         data = _with_speed({"percent": percent}, speed)
         self._execute(routes.ELEMENT_PINCH_CLOSE, data=data)
 
@@ -365,4 +388,6 @@ class AndroidElement(SearchContext):
 
 
 def _with_speed(data: Mapping[str, object], speed: int | None) -> dict[str, object]:
+    if speed is not None and speed < 0:
+        raise ValueError("speed must be non-negative")
     return dict(data) if speed is None else {**data, "speed": speed}

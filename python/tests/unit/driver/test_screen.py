@@ -168,12 +168,19 @@ def test_find_first_image_returns_none_without_match(
     [
         lambda v: v.take_screenshot(quality=101),
         lambda v: v.take_screenshot(scale=0),
+        lambda v: v.take_screenshot(scale=float("nan")),
+        lambda v: v.take_screenshot(scale=float("inf")),
+        lambda v: v.take_screenshot(display_id=-1),
         lambda v: v.save_screenshot(""),
+        lambda v: v.save_screenshot("/a.png", display_id=-1),
         lambda v: v.find_image(""),
         lambda v: v.find_image(b""),
         lambda v: v.find_image("/a.png", threshold=1.1),
+        lambda v: v.find_image("/a.png", threshold=float("nan")),
+        lambda v: v.find_image("/a.png", display_id=-1),
         lambda v: v.find_first_image([]),
         lambda v: v.find_first_image("/a", threshold=-0.1),
+        lambda v: v.find_first_image("/a", display_id=-1),
     ],
 )
 def test_invalid_arguments_send_nothing(
@@ -183,3 +190,19 @@ def test_invalid_arguments_send_nothing(
         call(vision)
 
     assert handler.commands == []
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        lambda: ImagePreprocessing().blur(5, float("nan")),
+        lambda: ImagePreprocessing().scale(float("inf"), 1.0),
+        lambda: ImagePreprocessing().scale(1.0, float("-inf")),
+        lambda: ImagePreprocessing().rotate(float("nan")),
+    ],
+)
+def test_preprocessing_rejects_non_finite_floats(
+    build: Callable[[], ImagePreprocessing],
+) -> None:
+    with pytest.raises(ValueError):
+        build()

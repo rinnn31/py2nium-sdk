@@ -82,3 +82,21 @@ def test_close_closes_session(session: MagicMock) -> None:
     HttpHandler(BASE_URL).close()
 
     session.close.assert_called_once_with()
+
+
+def test_strips_trailing_slash_and_uses_default_timeout(session: MagicMock) -> None:
+    HttpHandler(BASE_URL + "/", timeout=15.0).handle(CommandInfo("GET", "/ping"))
+
+    session.request.assert_called_once_with(
+        method="GET",
+        url=BASE_URL + "/ping",
+        params=None,
+        json=None,
+        timeout=15.0,
+    )
+
+
+@pytest.mark.parametrize("bad_timeout", [0, -1, float("nan"), float("inf")])
+def test_rejects_invalid_default_timeout(bad_timeout: float) -> None:
+    with pytest.raises(ValueError):
+        HttpHandler(BASE_URL, timeout=bad_timeout)

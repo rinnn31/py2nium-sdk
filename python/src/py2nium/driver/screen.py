@@ -1,6 +1,7 @@
 import base64
 import binascii
 from collections.abc import Sequence
+from math import isfinite
 
 from py2nium.command import routes
 from py2nium.common.android import Rect
@@ -37,7 +38,7 @@ class ScreenVision:
             Image bytes in the selected format, not a Base64 string.
 
         Raises:
-            ValueError: The quality is out of range or the scale is not positive.
+            ValueError: Quality, scale, or display_id is invalid.
             Py2niumError: Capture failed or did not return valid Base64 image data.
         """
         options = _capture_options(image_format, quality, scale, crop, display_id)
@@ -73,7 +74,7 @@ class ScreenVision:
             None; no image bytes are returned.
 
         Raises:
-            ValueError: The path is empty, quality is out of range, or scale is not positive.
+            ValueError: The path is empty, or quality, scale, or display_id is invalid.
             Py2niumError: The screenshot could not be captured or saved.
         """
         if not path:
@@ -105,7 +106,7 @@ class ScreenVision:
             A list of matches, empty if none qualify.
 
         Raises:
-            ValueError: The template is empty or the threshold is out of range.
+            ValueError: The template is empty, threshold is out of range, or display_id is negative.
             Py2niumError: The match request failed or returned invalid match data.
         """
         if not template:
@@ -147,7 +148,7 @@ class ScreenVision:
             The first qualifying result reported by the server, or None if no match.
 
         Raises:
-            ValueError: The templates argument is empty or the threshold is out of range.
+            ValueError: Templates are empty, threshold is out of range, or display_id is negative.
             Py2niumError: The match request failed or returned invalid match data.
         """
         if not templates:
@@ -176,8 +177,10 @@ def _capture_options(
 ) -> dict[str, object]:
     if quality is not None and not 0 <= quality <= 100:
         raise ValueError("quality must be between 0 and 100")
-    if scale is not None and scale <= 0:
-        raise ValueError("scale must be greater than 0")
+    if scale is not None and (not isfinite(scale) or scale <= 0):
+        raise ValueError("scale must be finite and greater than 0")
+    if display_id is not None and display_id < 0:
+        raise ValueError("display_id must be non-negative")
     options = {
         "format": image_format,
         "quality": quality,
@@ -196,6 +199,8 @@ def _match_options(
 ) -> dict[str, object]:
     if not 0.0 <= threshold <= 1.0:
         raise ValueError("threshold must be between 0 and 1")
+    if display_id < 0:
+        raise ValueError("display_id must be non-negative")
     data: dict[str, object] = {"threshold": threshold, "captureDisplayId": display_id}
     if screen_processing is not None:
         data["screenCvProcessingCodes"] = list(screen_processing.codes)

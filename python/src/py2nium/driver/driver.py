@@ -10,6 +10,7 @@ from py2nium.driver.app import AppManager
 from py2nium.driver.clipboard import ClipboardManager
 from py2nium.driver.events import AccessibilityEvent
 from py2nium.driver.executor import CommandExecutor
+from py2nium.driver.gesture import GestureActionBuilder
 from py2nium.driver.network import NetworkManager
 from py2nium.driver.screen import ScreenVision
 from py2nium.driver.search import SearchContext
@@ -28,7 +29,11 @@ class Py2niumDriver(SearchContext):
     """
 
     def __init__(
-        self, base_url: str | None = None, *, handler: CommandHandler | None = None
+        self,
+        base_url: str | None = None,
+        *,
+        handler: CommandHandler | None = None,
+        timeout_s: float | None = None,
     ) -> None:
         """Initialize the driver and check the connection with a device-info request.
 
@@ -36,20 +41,29 @@ class Py2niumDriver(SearchContext):
             base_url: Server URL including the API prefix. Defaults to
                 http://127.0.0.1:8080/py2nium when no handler is supplied.
             handler: Custom command handler. The caller remains responsible for it.
+            timeout_s: Default transport timeout in seconds for the built-in HTTP
+                handler, or None for no default timeout.
 
         Returns:
             None.
 
         Raises:
-            ValueError: Both a base URL and a handler were supplied.
+            ValueError: Conflicting arguments were supplied or timeout_s is invalid.
             Py2niumError: The initial device-info request or response check failed.
         """
         if base_url is not None and handler is not None:
             raise ValueError("pass either base_url or handler, not both")
+        if timeout_s is not None and handler is not None:
+            raise ValueError("pass either timeout_s or handler, not both")
 
         self._owns_handler = handler is None
         if handler is None:
-            handler = HttpHandler(base_url or DEFAULT_BASE_URL)
+            url = base_url or DEFAULT_BASE_URL
+            handler = (
+                HttpHandler(url)
+                if timeout_s is None
+                else HttpHandler(url, timeout=timeout_s)
+            )
         self._executor = CommandExecutor(handler)
 
         self.app = AppManager(self._executor)
@@ -62,6 +76,19 @@ class Py2niumDriver(SearchContext):
         except Exception:
             self.close()
             raise
+
+    @property
+    def api_version(self) -> str | None:
+        """Latest ``X-Api-Version`` header reported by the server, if any."""
+        return self._executor.api_version
+
+    def gesture(self) -> GestureActionBuilder:
+        """Create a new builder for queuing and executing raw touch steps.
+
+        Returns:
+            An empty gesture action builder bound to this driver.
+        """
+        return GestureActionBuilder(self._executor)
 
     def close(self) -> None:
         """Close the transport created by this driver, leaving custom handlers open.
@@ -315,10 +342,18 @@ class Py2niumDriver(SearchContext):
             None.
 
         Raises:
+            ValueError: duration_ms is negative.
             Py2niumError: The long-press request failed or was rejected.
         """
+        if duration_ms < 0:
+            raise ValueError("duration_ms must be non-negative")
         data = {"x": x, "y": y, "duration": duration_ms}
-        self._gesture(routes.GESTURE_CLICK, data, displayId=display_id)
+        self._gesture(
+            routes.GESTURE_CLICK,
+            data,
+            timeout_s=duration_ms / 1000 + 5.0,
+            displayId=display_id,
+        )
 
     def double_click(self, x: int, y: int, *, display_id: int | None = None) -> None:
         """Tap the same point twice on an Android display.
@@ -362,8 +397,11 @@ class Py2niumDriver(SearchContext):
             None.
 
         Raises:
+            ValueError: speed is negative.
             Py2niumError: The swipe request failed.
         """
+        if speed is not None and speed < 0:
+            raise ValueError("speed must be non-negative")
         data = {"startX": start_x, "startY": start_y, "endX": end_x, "endY": end_y}
         self._gesture(routes.GESTURE_SWIPE, data, speed=speed, displayId=display_id)
 
@@ -391,8 +429,11 @@ class Py2niumDriver(SearchContext):
             None.
 
         Raises:
+            ValueError: speed is negative.
             Py2niumError: The drag request failed.
         """
+        if speed is not None and speed < 0:
+            raise ValueError("speed must be non-negative")
         data = {
             "startX": start_x,
             "startY": start_y,
@@ -403,10 +444,15 @@ class Py2niumDriver(SearchContext):
         self._gesture(routes.GESTURE_SWIPE, data, speed=speed, displayId=display_id)
 
     def _gesture(
-        self, route: routes.Route, data: dict[str, int], **optional: int | None
+        self,
+        route: routes.Route,
+        data: dict[str, int],
+        *,
+        timeout_s: float | None = None,
+        **optional: int | None,
     ) -> None:
         extra = {key: value for key, value in optional.items() if value is not None}
-        self._execute(route, data | extra)
+        self._execute(route, data | extra, timeout_s=timeout_s)
 
 
 def _as_str(data: object) -> str:

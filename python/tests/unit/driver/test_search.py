@@ -14,8 +14,19 @@ def test_driver_find_element(driver: Py2niumDriver, handler: FakeHandler) -> Non
 
     found = driver.find_element(BY)
 
+    assert found is not None
     assert found.element_id == "a"
     assert handler.last == ("POST", "/elements/find_element", BY.to_json())
+
+
+def test_search_sets_transport_timeout_when_locator_has_timeout(
+    driver: Py2niumDriver, handler: FakeHandler
+) -> None:
+    handler.data = []
+
+    driver.find_elements(By.xpath("//a", timeout_s=12))
+
+    assert handler.commands[-1].timeout_s == 17.0
 
 
 def test_driver_find_elements(driver: Py2niumDriver, handler: FakeHandler) -> None:

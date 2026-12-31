@@ -17,8 +17,16 @@ class Route:
         values = iter(params)
         parts = self.template.split("/")
         return "/".join(
-            quote(next(values), safe="") if p.startswith(":") else p for p in parts
+            _encode_segment(next(values)) if p.startswith(":") else p for p in parts
         )
+
+
+def _encode_segment(value: str) -> str:
+    if value == ".":
+        return "%2E"
+    if value == "..":
+        return "%2E%2E"
+    return quote(value, safe="")
 
 
 PING = Route("GET", "/ping")

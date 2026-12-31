@@ -123,7 +123,7 @@ class AppManager:
             ValueError: The file extension, user ID, or timeout is invalid.
             Py2niumError: The installation request failed.
         """
-        if not apk_path.endswith((".apk", ".xapk")):
+        if not apk_path.lower().endswith((".apk", ".xapk")):
             raise ValueError("apk_path must end in .apk or .xapk")
         if user_id is not None and user_id < 0:
             raise ValueError("user_id must be non-negative")

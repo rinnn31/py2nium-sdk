@@ -115,7 +115,7 @@ def test_failed_perform_drops_steps(
     builder: GestureActionBuilder,
     handler: FakeHandler,
 ) -> None:
-    def fail(*args: object) -> None:
+    def fail(*args: object, **kwargs: object) -> None:
         raise RuntimeError("boom")
 
     builder.touch_down(1, 2)
@@ -128,3 +128,11 @@ def test_failed_perform_drops_steps(
     builder.perform()
 
     assert handler.commands == []
+
+
+def test_perform_sets_timeout_for_cumulative_waits(
+    builder: GestureActionBuilder, handler: FakeHandler
+) -> None:
+    builder.touch_down(1, 2).wait(2000).wait(3000).touch_up(1, 2).perform()
+
+    assert handler.commands[-1].timeout_s == 10.0

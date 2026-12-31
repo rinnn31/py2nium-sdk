@@ -1,12 +1,11 @@
-from abc import ABC, abstractmethod
+from typing import Protocol
 
 from py2nium.command.types import CommandInfo, Response
 
 
-class CommandHandler(ABC):
+class CommandHandler(Protocol):
     """Transport extension point for delivering driver commands."""
 
-    @abstractmethod
     def handle(self, command: CommandInfo) -> Response:
         """Send one command, honoring its timeout when specified.
 

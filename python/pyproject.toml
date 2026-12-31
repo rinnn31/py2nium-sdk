@@ -21,3 +21,7 @@ dev = [
     "pytest>=9.2.0",
     "types-requests>=2.33.0.20261030",
 ]
+
+[tool.mypy]
+files = ["src", "tests"]
+strict = true

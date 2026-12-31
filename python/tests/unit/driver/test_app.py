@@ -62,15 +62,12 @@ def test_packages_rejects_malformed_data(
 
 
 def test_install(driver: Py2niumDriver, handler: FakeHandler) -> None:
-    assert (
-        driver.app.install(
-            "/sdcard/app.apk",
-            reinstall=True,
-            allow_downgrade=False,
-            user_id=0,
-            grant_permissions=True,
-        )
-        is None
+    driver.app.install(
+        "/sdcard/app.apk",
+        reinstall=True,
+        allow_downgrade=False,
+        user_id=0,
+        grant_permissions=True,
     )
     assert handler.commands == [
         CommandInfo(
@@ -92,11 +89,15 @@ def test_install_omits_unset_options(
     driver: Py2niumDriver, handler: FakeHandler
 ) -> None:
     driver.app.install("/sdcard/app.xapk", timeout_s=60)
+    driver.app.install("/sdcard/App.APK", timeout_s=60)
 
     assert handler.commands == [
         CommandInfo(
             "POST", "/app/install", {"apkPath": "/sdcard/app.xapk"}, timeout_s=60
-        )
+        ),
+        CommandInfo(
+            "POST", "/app/install", {"apkPath": "/sdcard/App.APK"}, timeout_s=60
+        ),
     ]
 
 

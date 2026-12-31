@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 
 from py2nium.command import routes
@@ -17,7 +17,7 @@ class ClipboardContent:
     """Clipboard item containing a server-reported type and its text or URI."""
 
     data_type: str
-    data: str
+    data: str = field(repr=False)
 
 
 class ClipboardManager:

@@ -116,3 +116,45 @@ def test_refresh_and_delete(element: AndroidElement, handler: FakeHandler) -> No
 
     element.delete()
     assert handler.last == ("GET", "/elements/e1/delete", None)
+
+
+def test_get_child_count_rejects_bool(
+    element: AndroidElement, handler: FakeHandler
+) -> None:
+    handler.data = True
+
+    with pytest.raises(ProtocolError):
+        element.get_child_count()
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda e: e.click(duration_ms=-1),
+        lambda e: e.drag_to((1, 2), speed=-1),
+        lambda e: e.swipe(Direction.UP, 0.5),
+        lambda e: e.swipe(Direction.UP, float("nan")),
+        lambda e: e.swipe(Direction.UP, 1.0, speed=-1),
+        lambda e: e.fling(Direction.DOWN, speed=-1),
+        lambda e: e.pinch_open(-0.1),
+        lambda e: e.pinch_close(float("inf")),
+        lambda e: e.pinch_open(0.5, speed=-1),
+    ],
+)
+def test_invalid_interaction_arguments_send_nothing(
+    element: AndroidElement, handler: FakeHandler, call: Call
+) -> None:
+    with pytest.raises(ValueError):
+        call(element)
+
+    assert handler.commands == []
+
+
+def test_long_click_and_fling_set_transport_timeouts(
+    element: AndroidElement, handler: FakeHandler
+) -> None:
+    element.click(duration_ms=2000)
+    assert handler.commands[-1].timeout_s == pytest.approx(7.0)
+
+    element.fling(Direction.DOWN)
+    assert handler.commands[-1].timeout_s == 10.0

@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from enum import StrEnum
+from math import isfinite
 from typing import Self
 
 from py2nium.command.types import optional, require
@@ -40,7 +41,12 @@ class ImagePreprocessing:
 
         Returns:
             A new preprocessing sequence with the blur appended.
+
+        Raises:
+            ValueError: sigma_x is not finite.
         """
+        if not isfinite(sigma_x):
+            raise ValueError("sigma_x must be finite")
         return self._add(f"blur:{kernel_size},{sigma_x}")
 
     def scale(self, fx: float, fy: float) -> "ImagePreprocessing":
@@ -52,7 +58,12 @@ class ImagePreprocessing:
 
         Returns:
             A new preprocessing sequence with resizing appended.
+
+        Raises:
+            ValueError: fx or fy is not finite.
         """
+        if not isfinite(fx) or not isfinite(fy):
+            raise ValueError("scale factors must be finite")
         return self._add(f"scale:{fx},{fy}")
 
     def rotate(self, angle: float) -> "ImagePreprocessing":
@@ -63,7 +74,12 @@ class ImagePreprocessing:
 
         Returns:
             A new preprocessing sequence with rotation appended.
+
+        Raises:
+            ValueError: angle is not finite.
         """
+        if not isfinite(angle):
+            raise ValueError("angle must be finite")
         return self._add(f"rotate:{angle}")
 
     def flip(self, flip_code: int = 0) -> "ImagePreprocessing":

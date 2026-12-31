@@ -89,6 +89,83 @@ def test_maps_server_error_with_details() -> None:
 
 
 @pytest.mark.parametrize(
+    ("error_type", "status", "expected"),
+    [
+        ("io.py2nium.ElementNotFoundException", 500, ServerError),
+        ("FeatureNotSupportedException", 500, ServerError),
+        ("io.py2nium.InvalidInputException", 500, InvalidInputError),
+        ("UnknowPathException", 500, PathNotFoundError),
+    ],
+)
+def test_maps_errors_by_simple_class_name(
+    error_type: str,
+    status: int,
+    expected: type[Py2niumError],
+) -> None:
+    error = {"errorType": error_type, "errorMessage": "detail"}
+
+    with pytest.raises(expected, match="detail") as caught:
+        run(FakeHandler({"success": False, "error": error}, status))
+
+    if isinstance(caught.value, ServerError):
+        assert caught.value.error_name == error_type
+
+
+def test_allows_omitted_or_null_error_message() -> None:
+    for error in [
+        {"errorType": "NullPointerException"},
+        {"errorType": "NullPointerException", "errorMessage": None},
+    ]:
+        with pytest.raises(ServerError) as caught:
+            run(FakeHandler({"success": False, "error": error}, 500))
+
+        assert caught.value.error_name == "NullPointerException"
+        assert str(caught.value) == ""
+
+
+def test_rejects_success_envelope_with_error_http_status() -> None:
+    with pytest.raises(ProtocolError):
+        run(FakeHandler({"success": True, "data": "ok"}, status=500))
+
+
+def test_reads_api_version_header_case_insensitively() -> None:
+    handler = FakeHandler({"success": True})
+    handler.response = Response(200, {"X-Api-Version": "1.0.5"}, b'{"success": true}')
+    executor = CommandExecutor(handler)
+
+    assert executor.execute_command("/x", "GET") is None
+    assert executor.api_version == "1.0.5"
+
+
+def test_rejects_post_body_over_16_mib() -> None:
+    handler = FakeHandler({"success": True})
+    oversized = {"payload": "a" * (16 * 1024 * 1024)}
+
+    with pytest.raises(ValueError, match="16 MiB"):
+        CommandExecutor(handler).execute_command("/x", "POST", oversized)
+
+    assert handler.commands == []
+
+
+def test_duck_typed_handler_without_inheritance() -> None:
+    class CustomHandler:
+        def __init__(self) -> None:
+            self.closed = False
+
+        def handle(self, command: CommandInfo) -> Response:
+            return Response(200, {"X-Api-Version": "1.0"}, b'{"success": true}')
+
+        def close(self) -> None:
+            self.closed = True
+
+    custom = CustomHandler()
+    executor = CommandExecutor(custom)
+    assert executor.execute_command("/x", "GET") is None
+    executor.close()
+    assert custom.closed
+
+
+@pytest.mark.parametrize(
     "body",
     [
         b"<html>",
@@ -112,11 +189,11 @@ def test_rejects_unsupported_version() -> None:
     assert caught.value.server_api_version == "2.0"
 
 
-def test_allows_missing_version_header() -> None:
+def test_rejects_missing_version_header() -> None:
     with pytest.raises(MismatchApiVersionError) as caught:
         run(FakeHandler({"success": True}, version=None))
 
-    assert caught.value.server_api_version == None
+    assert caught.value.server_api_version is None
 
 
 def test_close_closes_handler() -> None:

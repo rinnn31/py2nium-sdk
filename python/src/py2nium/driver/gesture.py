@@ -77,8 +77,16 @@ class GestureActionBuilder:
         if not self._actions:
             return
         actions, self._actions = self._actions, []
+        total_wait_ms = sum(
+            step["duration"]
+            for step in actions
+            if step["action"] == "wait" and isinstance(step["duration"], int)
+        )
+        timeout_s = total_wait_ms / 1000 + 5.0 if total_wait_ms > 0 else None
         route = routes.GESTURE_PERFORM
-        self._executor.execute_command(route.get_path(), route.method, actions)
+        self._executor.execute_command(
+            route.get_path(), route.method, actions, timeout_s=timeout_s
+        )
 
     def _add(self, action: str, **params: int) -> Self:
         self._actions.append({"action": action, **params})
