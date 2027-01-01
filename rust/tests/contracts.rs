@@ -108,6 +108,15 @@ fn handler_failure_converts_to_sdk_transport_error() {
             .server_error()
             .is_none()
     );
+    assert!(
+        Error::MismatchApiVersion {
+            reported: Some("0.2.0".into()),
+            min_supported: "0.1.0".into(),
+            max_supported: "0.2.0".into(),
+        }
+        .server_error()
+        .is_none()
+    );
 }
 
 #[test]

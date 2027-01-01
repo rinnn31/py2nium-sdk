@@ -6,11 +6,13 @@ use super::{
     Executor, MAX_BODY, Route,
     routes::{APP_INSTALL as INSTALL, APP_PACKAGES as PACKAGES},
     serialize_body,
+    version::SDK_API_VERSION,
 };
 use crate::{Command, CommandHandler, Error, Method, RawResponse, TransportError};
 
 struct Fake {
     commands: RefCell<Vec<Command>>,
+    headers: Vec<(String, Vec<u8>)>,
     body: &'static [u8],
 }
 
@@ -19,7 +21,7 @@ impl CommandHandler for Fake {
         self.commands.borrow_mut().push(command.clone());
         Ok(RawResponse {
             status: 200,
-            headers: Vec::new(),
+            headers: self.headers.clone(),
             body: self.body.to_vec(),
         })
     }
@@ -28,6 +30,7 @@ impl CommandHandler for Fake {
 fn fake(body: &'static [u8]) -> Fake {
     Fake {
         commands: RefCell::default(),
+        headers: vec![("X-Api-Version".into(), SDK_API_VERSION.as_bytes().to_vec())],
         body,
     }
 }
@@ -155,5 +158,41 @@ fn rejects_non_json_and_wrong_data_types() {
             executor.json::<Vec<String>>(PACKAGES, &[], &[], None::<&()>),
             Err(Error::InvalidResponse { status: 200, .. })
         ));
+    }
+}
+
+#[test]
+fn enforces_semver_api_version_header_on_non_ping_routes() {
+    let mut handler = fake(br#"{"success":true}"#);
+    handler.headers = vec![("x-api-version".into(), b"0.1.3+build.7".to_vec())];
+    let executor = Executor::borrowed(&handler, Duration::from_secs(1));
+    assert_eq!(
+        executor
+            .json::<()>(PACKAGES, &[], &[], None::<&()>)
+            .unwrap(),
+        None
+    );
+    assert_eq!(executor.api_version().as_deref(), Some("0.1.3+build.7"));
+
+    for bad in [None, Some("0.1"), Some("0.2.0"), Some("0.1.1-alpha.1")] {
+        let mut handler = fake(b"not JSON");
+        handler.headers = bad
+            .map(|v| vec![("X-Api-Version".into(), v.as_bytes().to_vec())])
+            .unwrap_or_default();
+        let executor = Executor::borrowed(&handler, Duration::from_secs(1));
+        let err = executor
+            .json::<()>(PACKAGES, &[], &[], None::<&()>)
+            .unwrap_err();
+        assert!(matches!(
+            err,
+            Error::MismatchApiVersion {
+                ref reported,
+                ref min_supported,
+                ref max_supported,
+            } if reported.as_deref() == bad
+                && min_supported == "0.1.0"
+                && max_supported == "0.2.0"
+        ));
+        assert_eq!(executor.api_version().as_deref(), bad);
     }
 }

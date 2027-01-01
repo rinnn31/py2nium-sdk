@@ -34,7 +34,10 @@ fn get(path: &'static str, response: Value) -> Exchange {
         timeout: TIMEOUT,
         response: RawResponse {
             status: 200,
-            headers: vec![],
+            headers: vec![(
+                "X-Api-Version".into(),
+                env!("CARGO_PKG_VERSION").as_bytes().to_vec(),
+            )],
             body: serde_json::to_vec(&response).unwrap(),
         },
     }
@@ -726,5 +729,38 @@ fn sensitive_debug_output_is_redacted() {
     let clip_debug = format!("{clip:?}");
     assert!(clip_debug.contains("PlainText"));
     assert!(!clip_debug.contains("secret-clip-text"));
+    fake.finish();
+}
+
+#[test]
+fn driver_enforces_semver_api_version() {
+    let mut mismatch = get("/app/packages", data(json!([])));
+    mismatch.response.headers = vec![("X-Api-Version".into(), b"0.2.0".to_vec())];
+    let mut missing = get("/app/packages", data(json!([])));
+    missing.response.headers.clear();
+    let fake = Fake::new([mismatch, missing]);
+    let driver = fake.driver();
+
+    let err = driver.app().packages().unwrap_err();
+    assert!(matches!(
+        err,
+        Error::MismatchApiVersion {
+            reported: Some(ref reported),
+            ref min_supported,
+            ref max_supported,
+        } if reported == "0.2.0" && min_supported == "0.1.0" && max_supported == "0.2.0"
+    ));
+    assert_eq!(driver.api_version().as_deref(), Some("0.2.0"));
+
+    let err = driver.app().packages().unwrap_err();
+    assert!(matches!(
+        err,
+        Error::MismatchApiVersion {
+            reported: None,
+            ref min_supported,
+            ref max_supported,
+        } if min_supported == "0.1.0" && max_supported == "0.2.0"
+    ));
+    assert_eq!(driver.api_version().as_deref(), Some("0.2.0"));
     fake.finish();
 }

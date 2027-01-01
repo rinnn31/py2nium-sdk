@@ -21,7 +21,7 @@ class FakeHandler(CommandHandler):
         self,
         body: object,
         status: int = 200,
-        version: str | None = f"{SDK_API_VERSION[0]}.{SDK_API_VERSION[1]}",
+        version: str | None = SDK_API_VERSION,
     ) -> None:
         headers = {} if version is None else {"x-api-version": version}
         raw = body if isinstance(body, bytes) else json.dumps(body).encode()
@@ -130,11 +130,13 @@ def test_rejects_success_envelope_with_error_http_status() -> None:
 
 def test_reads_api_version_header_case_insensitively() -> None:
     handler = FakeHandler({"success": True})
-    handler.response = Response(200, {"X-Api-Version": "1.0.5"}, b'{"success": true}')
+    handler.response = Response(
+        200, {"X-Api-Version": "0.1.5+build.1"}, b'{"success": true}'
+    )
     executor = CommandExecutor(handler)
 
     assert executor.execute_command("/x", "GET") is None
-    assert executor.api_version == "1.0.5"
+    assert executor.api_version == "0.1.5+build.1"
 
 
 def test_rejects_post_body_over_16_mib() -> None:
@@ -153,7 +155,7 @@ def test_duck_typed_handler_without_inheritance() -> None:
             self.closed = False
 
         def handle(self, command: CommandInfo) -> Response:
-            return Response(200, {"X-Api-Version": "1.0"}, b'{"success": true}')
+            return Response(200, {"X-Api-Version": "0.1.0"}, b'{"success": true}')
 
         def close(self) -> None:
             self.closed = True
@@ -182,11 +184,17 @@ def test_rejects_malformed_response(body: object) -> None:
         run(FakeHandler(body))
 
 
-def test_rejects_unsupported_version() -> None:
-    with pytest.raises(MismatchApiVersionError) as caught:
-        run(FakeHandler({"success": True}, version="2.0"))
+@pytest.mark.parametrize("bad_version", ["0.2.0", "0.1", "0.1.1-alpha.1", "1.0.0"])
+def test_rejects_unsupported_version(bad_version: str) -> None:
+    executor = CommandExecutor(FakeHandler({"success": True}, version=bad_version))
 
-    assert caught.value.server_api_version == "2.0"
+    with pytest.raises(MismatchApiVersionError) as caught:
+        executor.execute_command("/x", "GET")
+
+    assert caught.value.server_api_version == bad_version
+    assert caught.value.min_supported_version == "0.1.0"
+    assert caught.value.max_supported_version == "0.2.0"
+    assert executor.api_version == bad_version
 
 
 def test_rejects_missing_version_header() -> None:

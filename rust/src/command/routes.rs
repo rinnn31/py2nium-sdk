@@ -120,6 +120,7 @@ pub(crate) fn with_optional<const N: usize>(
     body
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Route {
     pub(super) method: Method,
     pub(super) template: &'static str,

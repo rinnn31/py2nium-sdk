@@ -48,6 +48,19 @@ pub enum Error {
         /// Format diagnostic that does not include response contents.
         reason: &'static str,
     },
+    /// The response has a missing, invalid, or unsupported `X-Api-Version` header.
+    #[error(
+        "unsupported server API version (expected >={min_supported}, <{max_supported}; got {})",
+        reported.as_deref().unwrap_or("none")
+    )]
+    MismatchApiVersion {
+        /// Version reported by the server in `X-Api-Version`, or `None` if absent.
+        reported: Option<String>,
+        /// Inclusive lower SemVer 2.0.0 bound supported by this SDK.
+        min_supported: String,
+        /// Exclusive upper SemVer 2.0.0 bound supported by this SDK.
+        max_supported: String,
+    },
     /// Input rejected by the server.
     #[error("invalid input: {0}")]
     InvalidInput(ServerError),
@@ -76,6 +89,7 @@ impl Error {
             Self::InvalidRequest(_)
             | Self::Transport(_)
             | Self::InvalidResponse { .. }
+            | Self::MismatchApiVersion { .. }
             | Self::ElementNotFound => None,
         }
     }

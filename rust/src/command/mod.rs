@@ -8,6 +8,7 @@ use crate::{Command, CommandHandler, Error, RawResponse, ServerError};
 pub(crate) mod routes;
 #[cfg(test)]
 mod tests;
+pub(crate) mod version;
 
 use routes::{Request, Route, Timeout, encode_query};
 
@@ -92,14 +93,18 @@ impl<'a> Executor<'a> {
             Handler::Borrowed(handler) => *handler,
         };
         let response = handler.execute(&command)?;
-        if let Some(version) = response.headers.iter().find_map(|(name, value)| {
+        let server_api_version = response.headers.iter().find_map(|(name, value)| {
             if !name.eq_ignore_ascii_case("X-Api-Version") {
                 return None;
             }
             let value = std::str::from_utf8(value).ok()?.trim();
             (!value.is_empty()).then(|| value.to_owned())
-        }) {
-            self.api_version.replace(Some(version));
+        });
+        if let Some(version) = &server_api_version {
+            self.api_version.replace(Some(version.clone()));
+        }
+        if route != routes::PING {
+            version::ensure_supported(server_api_version.as_deref())?;
         }
         Ok(response)
     }
