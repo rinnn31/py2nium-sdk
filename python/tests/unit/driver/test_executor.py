@@ -192,7 +192,7 @@ def test_rejects_unsupported_version(bad_version: str) -> None:
         executor.execute_command("/x", "GET")
 
     assert caught.value.server_api_version == bad_version
-    assert caught.value.min_supported_version == "0.1.0"
+    assert caught.value.min_supported_version == SDK_API_VERSION
     assert caught.value.max_supported_version == "0.2.0"
     assert executor.api_version == bad_version
 

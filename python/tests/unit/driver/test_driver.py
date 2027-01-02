@@ -133,7 +133,7 @@ def test_invalid_arguments_send_nothing(
 def test_gesture_builder_and_api_version_exposed_on_driver(
     driver: Py2niumDriver, handler: FakeHandler
 ) -> None:
-    assert driver.api_version == "0.1.0"
+    assert driver.api_version == "0.1.0-beta.1"
     driver.gesture().touch_down(1, 2).wait(200).touch_up(1, 2).perform()
 
     assert handler.commands[-1].path == "/gestures/perform"

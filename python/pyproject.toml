@@ -1,6 +1,6 @@
 [project]
 name = "py2nium-sdk"
-version = "0.1.0"
+version = "0.1.0b1"
 description = "Python client SDK for the Py2nium Android automation server"
 license = "MIT"
 authors = [

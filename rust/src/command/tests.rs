@@ -190,7 +190,7 @@ fn enforces_semver_api_version_header_on_non_ping_routes() {
                 ref min_supported,
                 ref max_supported,
             } if reported.as_deref() == bad
-                && min_supported == "0.1.0"
+                && min_supported == SDK_API_VERSION
                 && max_supported == "0.2.0"
         ));
         assert_eq!(executor.api_version().as_deref(), bad);

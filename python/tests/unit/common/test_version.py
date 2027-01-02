@@ -12,9 +12,9 @@ def test_default_sdk_version_matches_pyproject() -> None:
     pyproject = tomllib.loads(pyproject_path.read_text(encoding="utf-8"))
     package_version = pyproject["project"]["version"]
 
-    assert version.SDK_API_VERSION == "0.1.0"
-    assert version.SDK_API_VERSION == package_version
-    assert version.get_support_version_range() == ("0.1.0", "0.2.0")
+    assert version.SDK_API_VERSION == "0.1.0-beta.1"
+    assert package_version == "0.1.0b1"
+    assert version.get_support_version_range() == ("0.1.0-beta.1", "0.2.0")
 
 
 def test_parses_valid_semver_2_0_0() -> None:
@@ -57,7 +57,8 @@ def test_rejects_invalid_semver_2_0_0(raw: str) -> None:
     "server",
     ["0.1.0", "0.1.1", "0.1.99", "0.1.0+20270101", "0.1.2+git.01"],
 )
-def test_zero_minor_supported(server: str) -> None:
+def test_zero_minor_supported(monkeypatch: pytest.MonkeyPatch, server: str) -> None:
+    monkeypatch.setattr(version, "SDK_API_VERSION", "0.1.0")
     assert version.is_support(server)
 
 
@@ -75,7 +76,10 @@ def test_zero_minor_supported(server: str) -> None:
         "1.0.0",
     ],
 )
-def test_zero_minor_unsupported(server: str | None) -> None:
+def test_zero_minor_unsupported(
+    monkeypatch: pytest.MonkeyPatch, server: str | None
+) -> None:
+    monkeypatch.setattr(version, "SDK_API_VERSION", "0.1.0")
     assert not version.is_support(server)
 
 

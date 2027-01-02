@@ -182,15 +182,15 @@ mod tests {
     use crate::Error;
 
     #[test]
-    fn sdk_api_version_is_valid_semver_and_matches_0_1_0() {
-        assert_eq!(SDK_API_VERSION, "0.1.0");
+    fn sdk_api_version_is_valid_semver() {
+        assert_eq!(SDK_API_VERSION, "0.1.0-beta.1");
         assert_eq!(
             SemVer::parse(SDK_API_VERSION),
             Some(SemVer {
                 major: 0,
                 minor: 1,
                 patch: 0,
-                prerelease: None,
+                prerelease: Some("beta.1"),
                 build: None,
             })
         );

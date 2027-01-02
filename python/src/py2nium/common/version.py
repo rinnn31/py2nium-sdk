@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Self
 
-SDK_API_VERSION = "0.1.0"
+SDK_API_VERSION = "0.1.0-beta.1"
 
 
 @dataclass(frozen=True)

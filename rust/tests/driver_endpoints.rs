@@ -748,7 +748,9 @@ fn driver_enforces_semver_api_version() {
             reported: Some(ref reported),
             ref min_supported,
             ref max_supported,
-        } if reported == "0.2.0" && min_supported == "0.1.0" && max_supported == "0.2.0"
+        } if reported == "0.2.0"
+            && min_supported == env!("CARGO_PKG_VERSION")
+            && max_supported == "0.2.0"
     ));
     assert_eq!(driver.api_version().as_deref(), Some("0.2.0"));
 
@@ -759,7 +761,7 @@ fn driver_enforces_semver_api_version() {
             reported: None,
             ref min_supported,
             ref max_supported,
-        } if min_supported == "0.1.0" && max_supported == "0.2.0"
+        } if min_supported == env!("CARGO_PKG_VERSION") && max_supported == "0.2.0"
     ));
     assert_eq!(driver.api_version().as_deref(), Some("0.2.0"));
     fake.finish();
