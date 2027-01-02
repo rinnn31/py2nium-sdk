@@ -1,4 +1,7 @@
-use std::{cell::RefCell, time::Duration};
+use std::{
+    sync::{PoisonError, RwLock},
+    time::Duration,
+};
 
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value};
@@ -22,7 +25,7 @@ enum Handler<'a> {
 pub(crate) struct Executor<'a> {
     handler: Handler<'a>,
     timeout: Duration,
-    api_version: RefCell<Option<String>>,
+    api_version: RwLock<Option<String>>,
 }
 
 impl<'a> Executor<'a> {
@@ -38,12 +41,15 @@ impl<'a> Executor<'a> {
         Self {
             handler,
             timeout,
-            api_version: RefCell::default(),
+            api_version: RwLock::default(),
         }
     }
 
     pub(crate) fn api_version(&self) -> Option<String> {
-        self.api_version.borrow().clone()
+        self.api_version
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     #[cfg(test)]
@@ -101,7 +107,10 @@ impl<'a> Executor<'a> {
             (!value.is_empty()).then(|| value.to_owned())
         });
         if let Some(version) = &server_api_version {
-            self.api_version.replace(Some(version.clone()));
+            *self
+                .api_version
+                .write()
+                .unwrap_or_else(PoisonError::into_inner) = Some(version.clone());
         }
         if route != routes::PING {
             version::ensure_supported(server_api_version.as_deref())?;

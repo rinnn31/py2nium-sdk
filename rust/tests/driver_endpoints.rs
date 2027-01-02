@@ -5,7 +5,7 @@ mod capture;
 #[path = "driver_endpoints/interactions.rs"]
 mod interactions;
 
-use std::{cell::RefCell, collections::VecDeque, time::Duration};
+use std::{collections::VecDeque, sync::Mutex, time::Duration};
 
 use py2nium_sdk::{
     AppInfo, AttributeValue, By, ClipboardDataType, Command, CommandHandler, DeviceInfo, Driver,
@@ -51,11 +51,11 @@ fn post(path: &'static str, body: Value, response: Value) -> Exchange {
     }
 }
 
-struct Fake(RefCell<VecDeque<Exchange>>);
+struct Fake(Mutex<VecDeque<Exchange>>);
 
 impl Fake {
     fn new(script: impl Into<VecDeque<Exchange>>) -> Self {
-        Self(RefCell::new(script.into()))
+        Self(Mutex::new(script.into()))
     }
 
     fn driver(&self) -> Driver<'_> {
@@ -63,13 +63,18 @@ impl Fake {
     }
 
     fn finish(&self) {
-        assert!(self.0.borrow().is_empty(), "expected more requests");
+        assert!(self.0.lock().unwrap().is_empty(), "expected more requests");
     }
 }
 
 impl CommandHandler for Fake {
     fn execute(&self, command: &Command) -> Result<RawResponse, TransportError> {
-        let expected = self.0.borrow_mut().pop_front().expect("unexpected request");
+        let expected = self
+            .0
+            .lock()
+            .unwrap()
+            .pop_front()
+            .expect("unexpected request");
         assert_eq!(command.method, expected.method);
         assert_eq!(command.path, expected.path);
         assert!(
@@ -749,7 +754,7 @@ fn driver_enforces_semver_api_version() {
             ref min_supported,
             ref max_supported,
         } if reported == "0.2.0"
-            && min_supported == env!("CARGO_PKG_VERSION")
+            && min_supported == "0.1.0-beta.1"
             && max_supported == "0.2.0"
     ));
     assert_eq!(driver.api_version().as_deref(), Some("0.2.0"));
@@ -761,8 +766,59 @@ fn driver_enforces_semver_api_version() {
             reported: None,
             ref min_supported,
             ref max_supported,
-        } if min_supported == env!("CARGO_PKG_VERSION") && max_supported == "0.2.0"
+        } if min_supported == "0.1.0-beta.1" && max_supported == "0.2.0"
     ));
     assert_eq!(driver.api_version().as_deref(), Some("0.2.0"));
+    fake.finish();
+}
+
+#[test]
+fn driver_element_constructs_handle_without_request_and_encodes_id() {
+    let mut click = get("/elements/el%2Fwith%20space/click", no_data());
+    click.timeout = Duration::from_millis(5100);
+    let fake = Fake::new([
+        get(
+            "/elements/el%2Fwith%20space/attribute/text",
+            data(json!("OK")),
+        ),
+        click,
+    ]);
+    let driver = fake.driver();
+
+    let element = driver.element("el/with space");
+    assert_eq!(element.id(), "el/with space");
+    assert_eq!(
+        element.get_attribute(ElementAttribute::Text).unwrap(),
+        Some(AttributeValue::String("OK".into()))
+    );
+    element.click(None, None, None).unwrap();
+    fake.finish();
+}
+
+#[test]
+fn driver_can_be_shared_across_threads_and_preserves_api_version() {
+    let fake = Fake::new([get(
+        "/elements/29c9d768-a200-4338-8060-4b67773bce37/refresh",
+        data(json!(true)),
+    )]);
+    let driver = fake.driver();
+
+    std::thread::scope(|scope| {
+        scope
+            .spawn(|| {
+                assert!(driver.element(FIRST).refresh().unwrap());
+            })
+            .join()
+            .unwrap();
+        scope
+            .spawn(|| {
+                assert_eq!(
+                    driver.api_version().as_deref(),
+                    Some(env!("CARGO_PKG_VERSION"))
+                );
+            })
+            .join()
+            .unwrap();
+    });
     fake.finish();
 }

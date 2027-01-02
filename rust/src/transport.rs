@@ -49,7 +49,7 @@ pub struct RawResponse {
 /// This trait is object-safe and can be borrowed as `&dyn CommandHandler`.
 /// A caller-supplied handler remains owned by the caller; borrowing it does not
 /// transfer responsibility for cleanup. Implementations can wrap another handler.
-pub trait CommandHandler {
+pub trait CommandHandler: Send + Sync {
     /// Honors the command timeout and returns every completed response, including
     /// 4xx and 5xx responses. Does not retry the command or interpret the response.
     ///

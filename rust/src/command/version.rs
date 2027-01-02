@@ -2,7 +2,7 @@ use std::cmp::Ordering;
 
 use crate::Error;
 
-pub(crate) const SDK_API_VERSION: &str = env!("CARGO_PKG_VERSION");
+pub(crate) const SDK_API_VERSION: &str = "0.1.0-beta.1";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct SemVer<'a> {

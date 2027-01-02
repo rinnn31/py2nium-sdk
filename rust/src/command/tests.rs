@@ -1,4 +1,4 @@
-use std::{cell::RefCell, time::Duration};
+use std::{sync::Mutex, time::Duration};
 
 use serde::Serialize;
 
@@ -11,14 +11,14 @@ use super::{
 use crate::{Command, CommandHandler, Error, Method, RawResponse, TransportError};
 
 struct Fake {
-    commands: RefCell<Vec<Command>>,
+    commands: Mutex<Vec<Command>>,
     headers: Vec<(String, Vec<u8>)>,
     body: &'static [u8],
 }
 
 impl CommandHandler for Fake {
     fn execute(&self, command: &Command) -> Result<RawResponse, TransportError> {
-        self.commands.borrow_mut().push(command.clone());
+        self.commands.lock().unwrap().push(command.clone());
         Ok(RawResponse {
             status: 200,
             headers: self.headers.clone(),
@@ -29,7 +29,7 @@ impl CommandHandler for Fake {
 
 fn fake(body: &'static [u8]) -> Fake {
     Fake {
-        commands: RefCell::default(),
+        commands: Mutex::default(),
         headers: vec![("X-Api-Version".into(), SDK_API_VERSION.as_bytes().to_vec())],
         body,
     }
@@ -44,7 +44,7 @@ fn decodes_typed_data_and_ignores_unknown_envelope_fields() {
     let data: Option<Vec<String>> = executor.json(PACKAGES, &[], &[], None::<&()>).unwrap();
     assert_eq!(data.unwrap(), ["com.android.settings", "com.example.app"]);
     assert_eq!(
-        *handler.commands.borrow(),
+        *handler.commands.lock().unwrap(),
         [Command {
             method: Method::Get,
             path: "/app/packages".into(),
@@ -93,7 +93,7 @@ fn serializes_protocol_fixture_and_handles_missing_data() {
     executor
         .json::<()>(INSTALL, &[], &[], Some(&install))
         .unwrap();
-    let commands = handler.commands.borrow();
+    let commands = handler.commands.lock().unwrap();
     assert_eq!(commands[0], Command {
         method: Method::Post, path: "/app/install".into(), query: Vec::new(),
         body: Some(br#"{"apkPath":"/sdcard/app.apk","reinstall":true,"allowDowngrade":false,"userId":0,"grantPermissions":true}"#.to_vec()), timeout,
@@ -124,7 +124,7 @@ fn encodes_path_and_ordered_query_pairs_independently() {
         )
         .unwrap();
     assert_eq!(data, Some(3));
-    let commands = handler.commands.borrow();
+    let commands = handler.commands.lock().unwrap();
     assert_eq!(commands[0].path, "/elements/%C3%A9%20%2F%3F%23%25/children");
     assert_eq!(
         commands[0].query,
@@ -146,7 +146,7 @@ fn enforces_body_limit_in_bytes_before_delivery() {
         executor.json::<()>(INSTALL, &[], &[], Some(&(exact + "x"))),
         Err(Error::InvalidRequest(_))
     ));
-    assert!(handler.commands.borrow().is_empty());
+    assert!(handler.commands.lock().unwrap().is_empty());
 }
 
 #[test]

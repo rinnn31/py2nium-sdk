@@ -144,6 +144,11 @@ impl fmt::Debug for Element<'_, '_> {
 }
 
 impl<'handler> Driver<'handler> {
+    /// Creates an element handle for a server-cached element ID without issuing a request.
+    pub fn element(&self, id: impl Into<String>) -> Element<'_, 'handler> {
+        Element::new(&self.executor, id.into())
+    }
+
     /// Finds the first matching element. Returns an element-not-found error if there is no match.
     pub fn find_element(&self, by: &By) -> Result<Element<'_, 'handler>, Error> {
         find_one(&self.executor, None, by)

@@ -1,6 +1,6 @@
 [package]
 name = "py2nium-sdk"
-version = "0.1.0-beta.1"
+version = "0.1.0-beta.2"
 edition = "2024"
 rust-version = "1.85"
 description = "Synchronous Rust client SDK for the Py2nium Android automation server"

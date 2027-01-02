@@ -1,18 +1,26 @@
-use std::{cell::Cell, io, time::Duration};
+use std::{
+    io,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    },
+    time::Duration,
+};
 
 use py2nium_sdk::{
-    Command, CommandHandler, Error, Method, RawResponse, ServerError, TransportError,
+    Command, CommandHandler, Driver, Error, HttpHandler, Method, RawResponse, ServerError,
+    TransportError,
 };
 use serde_json::json;
 
 struct FakeHandler<'a> {
-    calls: Cell<usize>,
-    dropped: &'a Cell<bool>,
+    calls: AtomicUsize,
+    dropped: &'a AtomicBool,
 }
 
 impl CommandHandler for FakeHandler<'_> {
     fn execute(&self, command: &Command) -> Result<RawResponse, TransportError> {
-        self.calls.set(self.calls.get() + 1);
+        self.calls.fetch_add(1, Ordering::SeqCst);
         assert_eq!(command.method, Method::Post);
         assert_eq!(command.path, "/fixture/a%2Fb");
         assert_eq!(
@@ -34,7 +42,7 @@ impl CommandHandler for FakeHandler<'_> {
 
 impl Drop for FakeHandler<'_> {
     fn drop(&mut self) {
-        self.dropped.set(true);
+        self.dropped.store(true, Ordering::SeqCst);
     }
 }
 
@@ -48,9 +56,9 @@ impl CommandHandler for Forwarder<'_> {
 
 #[test]
 fn borrowed_handler_can_be_wrapped_and_returns_raw_error_response() {
-    let dropped = Cell::new(false);
+    let dropped = AtomicBool::new(false);
     let fake = FakeHandler {
-        calls: Cell::new(0),
+        calls: AtomicUsize::new(0),
         dropped: &dropped,
     };
     let response = {
@@ -66,10 +74,10 @@ fn borrowed_handler_can_be_wrapped_and_returns_raw_error_response() {
         handler.execute(&command).unwrap()
     };
 
-    assert_eq!(fake.calls.get(), 1);
-    assert!(!dropped.get());
+    assert_eq!(fake.calls.load(Ordering::SeqCst), 1);
+    assert!(!dropped.load(Ordering::SeqCst));
     drop(fake);
-    assert!(dropped.get());
+    assert!(dropped.load(Ordering::SeqCst));
     assert_eq!(response.status, 500);
     assert_eq!(
         response.headers,
@@ -143,4 +151,14 @@ fn server_variants_preserve_wire_details_without_classifying_responses() {
         assert_eq!(error.server_error(), Some(&details));
         assert!(!error.to_string().contains(&details.message));
     }
+}
+
+#[test]
+fn driver_and_http_handler_are_send_and_sync() {
+    fn assert_send_sync<T: Send + Sync>() {}
+
+    assert_send_sync::<HttpHandler>();
+    assert_send_sync::<Driver<'static>>();
+    assert_send_sync::<Driver<'_>>();
+    assert_send_sync::<Arc<Driver<'static>>>();
 }
