@@ -36,18 +36,18 @@ from py2nium import Py2niumDriver
 ### Rust
 
 ```bash
-cargo add py2nium-sdk@0.1.0-beta.1
+cargo add py2nium-sdk@0.1.0-beta.2
 ```
 
 Or add to `Cargo.toml`:
 
 ```toml
 [dependencies]
-py2nium-sdk = "0.1.0-beta.1"
+py2nium-sdk = "0.1.0-beta.2"
 ```
 
 ## Documentation
 
 Guides, SDK usage, and protocol reference live on GitBook:
 
-- [Py2nium Documentation](https://TODO-add-gitbook-url)
+- [Py2nium Documentation](https://py2nium.gitbook.io/py2nium-api-docs)
