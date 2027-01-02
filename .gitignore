@@ -1,6 +1,7 @@
 .vscode/
 graphify-out/
 target/
+dist/
 
 __pycache__/
 

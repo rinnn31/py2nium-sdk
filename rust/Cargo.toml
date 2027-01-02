@@ -2,6 +2,14 @@
 name = "py2nium-sdk"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.85"
+description = "Synchronous Rust client SDK for the Py2nium Android automation server"
+license = "MIT"
+readme = "../README.md"
+repository = "https://github.com/rinnn31/py2nium-sdk"
+keywords = ["android", "automation", "py2nium"]
+categories = ["api-bindings", "development-tools::testing"]
+exclude = ["graphify-out/", "AGENTS.md"]
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

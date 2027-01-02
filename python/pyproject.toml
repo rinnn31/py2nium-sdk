@@ -1,19 +1,33 @@
 [project]
 name = "py2nium-sdk"
 version = "0.1.0"
-description = "py2nium python sdk"
-readme = "README.md"
+description = "Python client SDK for the Py2nium Android automation server"
+license = "MIT"
 authors = [
-    { name = "rinnn31", email = "damquangphongthdk@gmail.com" }
+    { name = "rinnn31", email = "damquangphongthdk@gmail.com" },
 ]
 requires-python = ">=3.12"
+keywords = ["android", "automation", "py2nium"]
+classifiers = [
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
+]
 dependencies = [
     "requests>=2.34.2",
 ]
 
+[project.urls]
+Repository = "https://github.com/rinnn31/py2nium-sdk"
+
 [build-system]
 requires = ["uv_build>=0.11.28,<0.12.0"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "py2nium"
+source-exclude = ["graphify-out/**", "AGENTS.md"]
 
 [dependency-groups]
 dev = [
